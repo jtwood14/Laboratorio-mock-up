@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio UAI · Inventario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: institucional, limpia, como el sitio de la universidad
+   IDEA: una sección más del sitio uai.cl, dedicada al laboratorio
+   PICTURE: la herramienta misma bajo una barra negra superior
+   COLOUR and TYPE: negro #15171A, blanco, azul #009FE3; Roboto (900 + 400 en títulos de dos pesos)
+   LAYOUT: barra negra + pestañas en mayúsculas, contenido centrado a 1200px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#101214);--ink:light-dark(#15171A,#eceef0);--muted:light-dark(#5b6168,#a4abb2);
+--black:#15171A;--blue:#009FE3;--blueInk:light-dark(#0079ad,#4cc3f5);--soft:light-dark(#f4f6f8,#1a1d21);
+--line:light-dark(#d5d9dd,#30353b);--warn:light-dark(#b45309,#f5a65b);--bad:light-dark(#c0261b,#ff8a80);--ok:light-dark(#1f7a4d,#7fd6a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,Arial,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0 0 .6em;font-weight:400;letter-spacing:-.01em}
+h1 b,h2 b{font-weight:900}
+h1{font-size:clamp(28px,3.4vw,36px)}
+h2{font-size:24px;margin-top:1.6em;padding-bottom:10px;border-bottom:1px solid color-mix(in srgb,var(--blue) 55%,transparent)}
+button,input,select{font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hdr{background:var(--black);color:#fff}
+.in{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+.hdr .in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px;letter-spacing:.02em;line-height:1.2}.brand small{display:block;font-weight:400;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#aeb4ba}
+.usr{display:flex;align-items:center;gap:18px;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.usr span{color:#cfd3d7}.usr a{color:#fff;text-decoration:none;border-left:1px solid #3a3f45;padding-left:18px;min-height:44px;display:flex;align-items:center}
+.usr a:hover{color:var(--blue)}
+.tabs{border-bottom:1px solid var(--line);background:var(--bg)}
+.tabs .in{display:flex;flex-wrap:wrap;gap:0 22px}
+.tabs a{color:var(--ink);text-decoration:none;font-size:12.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:16px 0 13px;border-bottom:3px solid transparent;display:flex;align-items:center;gap:8px}
+.tabs a:hover{color:var(--blueInk)}.tabs a.on{border-color:var(--blue);font-weight:700}
+.pill{background:var(--blue);color:#fff;border-radius:2px;font-size:11px;padding:1px 6px;font-weight:700;letter-spacing:0}
+main{padding:clamp(28px,4vw,48px) 0 64px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:2px;padding:11px 22px;min-height:44px;cursor:pointer;font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+.btn:hover{background:#0088c2}
+.btn.sec{background:transparent;color:var(--blueInk);padding:11px 4px}.btn.sec:hover{text-decoration:underline}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 60%,transparent);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:default}
+label{display:block;font-size:13px;font-weight:500;margin-bottom:5px;color:var(--muted)}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:2px;background:var(--bg);color:var(--ink);min-height:44px;height:46px}
+.wide{grid-column:span 2}@media(max-width:600px){.wide{grid-column:auto}}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:0;padding:22px}
+.kpis{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.kpi{border:1px solid var(--line);padding:18px 18px 18px 20px;position:relative}
+.kpi::before{content:"";position:absolute;left:18px;top:18px;bottom:18px;width:2px;background:var(--blue)}
+.kpi b{display:block;font-weight:700;font-size:clamp(34px,4vw,46px);line-height:1;padding-left:16px}.kpi span{display:block;padding-left:16px;font-size:15px;margin-top:6px;color:var(--muted)}
+.kpi.alert b{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th{text-align:left;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:10px;border-bottom:2px solid var(--ink)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover td{background:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}.tag.ok{color:var(--ok)}.tag.low{color:var(--warn)}.tag.out{color:var(--bad)}
+.msg{padding:12px 16px;margin:14px 0;border-left:3px solid;background:var(--soft)}
+.msg.ok{border-color:var(--ok)}.msg.warn{border-color:var(--warn)}.msg.err{border-color:var(--bad)}
+.msg a{color:var(--blueInk)}
+.note{font-size:14px;color:var(--muted)}
+.hero{background:var(--black);color:#fff;padding:clamp(40px,7vw,80px) 0}
+.hero h1{color:#fff;font-size:clamp(30px,4.4vw,48px);max-width:22ch}.hero p{color:#cfd3d7;margin:0}
+.login{max-width:460px;margin:-40px auto 40px;padding:0 16px;position:relative}
+.login .card{box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.proto{font-size:12px;color:var(--muted);text-align:center;padding:18px 16px;border-top:1px solid var(--line)}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--ink);border-bottom:1px solid var(--line);margin:22px 0 8px}
+.strip>div{padding:16px 18px;border-left:1px solid var(--line)}.strip>div:first-child{border-left:0;padding-left:0}
+.strip b{display:block;font-size:clamp(30px,3.6vw,42px);font-weight:700;line-height:1}.strip span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.strip .hot b{color:var(--warn)}
+.strip span{display:block;margin-top:8px;line-height:1.35}.strip small{display:block;margin-top:6px;font-size:14px;line-height:1.4;color:var(--ink)}
+.cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.acard{border:1px solid var(--line);border-left:3px solid var(--warn);padding:16px 18px;margin-bottom:12px}
+.acard.out{border-left-color:var(--bad)}
+.ahead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.acard h3{font-size:20px;font-weight:700;margin:4px 0 0}.loc{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.sev{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--warn)}.acard.out .sev{color:var(--bad)}
+.meter{height:8px;background:var(--soft);margin:14px 0 8px;position:relative}.meter i{position:absolute;inset:0 auto 0 0;background:var(--warn)}.acard.out .meter i{background:var(--bad)}
+.afoot{margin:0;font-size:14px;color:var(--muted)}.afoot b{color:var(--ink);font-weight:700;white-space:nowrap}
+.okbox{border:1px solid var(--line);border-left:3px solid var(--ok);padding:18px}.okbox b{display:block}.okbox span{color:var(--muted);font-size:14px}
+aside h2{font-size:18px;margin-top:1.2em}.cols h2:first-child{margin-top:32px}aside h2:first-child{padding-top:6px}
+.slist{list-style:none;margin:0;padding:0}.slist li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.slist small{color:var(--muted);font-size:13px;white-space:nowrap}.slist span small{display:block;white-space:normal}
+.slist li.warn>small{color:var(--warn);font-weight:700}
+.feed li{font-size:14px}.feed b{font-weight:500}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+@media(max-width:600px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.strip>div:nth-child(3){border-left:0;padding-left:0}.strip>div{padding:12px}
+ .strip>div:nth-child(odd){padding-left:0}}
+.mbg{position:fixed;inset:0;background:rgba(21,23,26,.55);z-index:50}
+.mbox{position:fixed;z-index:51;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border-top:4px solid var(--blue);padding:24px 26px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.mbox h2{margin:0 0 4px;border:0;padding:0;font-size:24px}.mbox .msub{margin:0 0 14px;color:var(--muted);font-size:14px}
+.mrows{margin:0;border-top:1px solid var(--line)}.mrows div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.mrows dt{color:var(--muted);font-size:14px}.mrows dd{margin:0;font-weight:500}.mrows dd.big{font-size:20px;font-weight:700}
+.mav{margin:14px 0 0;padding:10px 14px;border-left:3px solid var(--warn);background:var(--soft);font-size:15px}.mav+.mav{margin-top:8px}
+.mbtns{display:flex;justify-content:flex-end;gap:12px;margin-top:20px;flex-wrap:wrap}
+.ihead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap;margin-bottom:18px}.ihead h1{margin:0 0 6px}.ihead .note{margin:0}
+.wtxt{color:var(--warn);font-weight:700}.muted{color:var(--muted)}
+.addcard{margin:0 0 24px;border-top:3px solid var(--blue)}.addcard h3{margin:0 0 14px;font-size:20px;font-weight:700}
+.itools{display:grid;gap:12px;border-top:3px solid var(--ink);padding-top:18px;margin-bottom:6px}
+.isearch{max-width:520px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:2px;padding:7px 12px;min-height:36px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--blue)}.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.inv td{padding:13px 10px}.inv td small{display:block;font-size:12px;color:var(--muted);margin-top:2px}.inv td small.wtxt{color:var(--warn)}
+.pn{font-weight:700}
+.mini{display:block;height:5px;background:var(--soft);margin:6px 0 0 auto;width:110px;position:relative}
+.mini::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.mini i{position:absolute;inset:0 auto 0 0;background:var(--blue)}.mini.low i{background:var(--warn)}.mini.out i{background:var(--bad)}
+.inv tr.editing td{background:var(--soft);border-bottom:0}
+.editrow td{background:var(--soft);padding:4px 10px 18px}
+.egrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:end}.ebtns{justify-content:flex-end}
+.ebtns{display:flex;gap:8px}.editrow .note{margin:10px 0 0}
+@media(max-width:760px){.egrid{grid-template-columns:1fr}.mini{margin-left:0}}
+@media(max-width:600px){.editrow td{padding-inline-start:0!important}.editrow td::before{display:none}}
+.lbl{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blueInk)}
+.scard{border:1px solid var(--line);border-left:4px solid var(--blue);padding:22px 24px}.scard.out{border-left-color:var(--muted)}.scard.out .lbl{color:var(--muted)}
+.sbig{font-size:clamp(26px,3vw,34px);font-weight:700;line-height:1.15;margin:8px 0 6px}.scard .note{margin:0}
+.sbtns{display:flex;gap:10px 16px;flex-wrap:wrap;margin-top:18px;align-items:center}a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.fcard{border:1px solid var(--line);border-top:3px solid var(--blue);padding:22px 24px;display:grid;gap:16px}.fcard h3{margin:2px 0 0;font-size:22px;font-weight:700}
+.row2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.wide-btn{width:100%}
+.opt{font-weight:400;color:var(--muted)}.hint{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,3vw,32px);align-items:start}
+.pinfo{border:1px solid var(--line);padding:20px 22px;margin-top:0}.pinfo h3{font-size:22px;font-weight:700;margin:6px 0 0}.pinfo .mrows{margin-top:14px}
+.pinfo .mrows div{grid-template-columns:minmax(0,7em) minmax(0,1fr)}.pinfo .mini{margin:8px 0 0}
+.tt{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.tt.consumo{color:var(--blueInk)}.tt.ingreso{color:var(--ok)}.tt.ajuste{color:var(--warn)}
+.nw{white-space:nowrap}
+[hidden]{display:none!important}
+.rgroup{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.rgroup legend{font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px;padding:0}
+.ropt{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:9px 14px;min-height:44px;font-size:15px;cursor:pointer;margin:0;color:var(--ink);font-weight:400;background:var(--bg)}
+.ropt input{width:auto;min-height:0;height:auto;margin:0;accent-color:var(--blue)}.ropt:has(input:checked){border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--bg));font-weight:500}
+.lnk{background:none;border:0;padding:0;color:var(--blueInk);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+.faltlink{margin:12px 0 0}.mrh{margin-top:0!important}.rlist b{font-weight:500}.rlist .tag{flex:none}.abtns{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}
+.fcardr{border-left-color:var(--blue)}.fcardr.out{border-left-color:var(--bad)}.fcardr .sev{color:var(--blueInk)}.fcardr.out .sev{color:var(--bad)}.fcardr .afoot{margin-top:8px;font-style:italic}
+.ghs{display:inline-block;vertical-align:middle;flex:none}.hzrow{display:flex;gap:2px;margin-top:5px;flex-wrap:wrap}.hzrow.big{margin-top:0;gap:4px}.hzlab{display:block;font-size:13px;color:var(--muted);margin-top:4px;font-weight:400}
+.hzwrap{grid-column:1/-1}.hzpick{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.hzpick legend{font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px;padding:0}
+.hzopt{display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:5px 10px 5px 6px;font-size:13px;cursor:pointer;background:var(--bg);margin:0;color:var(--ink);font-weight:400}
+.hzopt input{width:auto;min-height:0;height:auto;margin:0;accent-color:var(--blue)}.hzopt:has(input:checked){border-color:#d1001f;background:color-mix(in srgb,#d1001f 6%,var(--bg))}
+.dl{display:block;font-size:13px;color:var(--ink)!important}.inv td small.cod{color:var(--blueInk);letter-spacing:.02em}.inl{display:inline!important;margin:0!important}
+.hfil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:760px}
+.inv tr.off td{color:var(--muted)}.inv tr.off .pn{color:var(--muted)}
+.cols>section>.scard{margin-top:32px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-areas:'f i' 'v i';gap:0 clamp(24px,4vw,56px);align-items:start;margin-top:32px}
+.ca{grid-area:f}.ci{grid-area:i}.cv2{grid-area:v}
+@media(max-width:860px){.duo{grid-template-columns:1fr}.cgrid{grid-template-columns:1fr;grid-template-areas:'f' 'i' 'v';gap:20px}}
+@media(max-width:600px){.hfil{grid-template-columns:1fr 1fr}.hfil>div:last-child{grid-column:1/-1}.row2{grid-template-columns:1fr 1fr}}
+.scroll{overflow-x:auto}
+td input{min-height:38px;height:38px;padding:6px 8px}
+@media(max-width:600px){.usr span{display:none}.usr a{padding-left:12px;border-left:0}.tabs .in{gap:0 18px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<div id="modal" hidden></div>
+<div id="root"><div class="hero"><div class="in"><h1><b>Sistema de información</b> del laboratorio</h1><p>Conectando con la base de datos…</p></div></div></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+/* ---------------- Modo independiente: fuera de Claude (Chrome, GitHub Pages) ----------------
+   Si la página no corre dentro de Claude, los datos se guardan en este navegador (localStorage)
+   y se cargan datos de demostración con fechas ajustadas a hoy. */
+const LOCAL=typeof claude==='undefined';
+if(LOCAL){(()=>{
+ const KEY='labuai-demo-v1',BASE='2026-12-04';
+ const SEED={"usuarios":{"encargada":{"nombre":"Encargado del laboratorio","correo":"encargado@uai.cl","rol":"encargado","pin":"ce2eb8b9fc644a7e40b828c77bce90c2a83b9dc79d7caf2b0b707a78bf59fd9e","activo":true},"profesor":{"nombre":"Profesor responsable","correo":"profesor@uai.cl","rol":"profesor","pin":"ce2eb8b9fc644a7e40b828c77bce90c2a83b9dc79d7caf2b0b707a78bf59fd9e","activo":true},"est1":{"nombre":"Estudiante 1","correo":"estudiante1@alumnos.uai.cl","rol":"usuario","pin":"ce2eb8b9fc644a7e40b828c77bce90c2a83b9dc79d7caf2b0b707a78bf59fd9e","activo":true},"est2":{"nombre":"Estudiante 2","correo":"estudiante2@alumnos.uai.cl","rol":"usuario","pin":"ce2eb8b9fc644a7e40b828c77bce90c2a83b9dc79d7caf2b0b707a78bf59fd9e","activo":true},"est3":{"nombre":"Estudiante 3","correo":"estudiante3@alumnos.uai.cl","rol":"usuario","pin":"ce2eb8b9fc644a7e40b828c77bce90c2a83b9dc79d7caf2b0b707a78bf59fd9e","activo":true}},"productos":{"acetona":{"cas":"67-64-1","categoria":"Solvente","minimo":1000,"nombre":"Acetona","peligros":["GHS02","GHS07"],"stock":800,"ubicacion":"Gabinete inflamables A2","unidad":"mL","vence":"2027-10-02"},"agarosa":{"cas":"9012-36-6","categoria":"Biología molecular","minimo":50,"nombre":"Agarosa","stock":37,"ubicacion":"Refrigerador R1","unidad":"g","vence":"2027-06-24"},"etanol":{"cas":"64-17-5","categoria":"Solvente","minimo":1000,"nombre":"Etanol absoluto","peligros":["GHS02","GHS07"],"stock":2500,"ubicacion":"Gabinete inflamables A1","unidad":"mL","vence":"2028-01-10"},"falcon50":{"categoria":"Consumible","minimo":50,"nombre":"Tubos Falcon 50 mL","stock":120,"ubicacion":"Cajón D4","unidad":"unidad","vence":""},"glucosa":{"cas":"50-99-7","categoria":"Reactivo","minimo":200,"nombre":"Glucosa","stock":700,"ubicacion":"Estante C3","unidad":"g","vence":"2026-12-31"},"guantesM":{"categoria":"EPP","minimo":100,"nombre":"Guantes de nitrilo talla M","stock":60,"ubicacion":"Cajón D1","unidad":"par","vence":""},"h2o2":{"cas":"7722-84-1","categoria":"Oxidante","minimo":250,"nombre":"Peróxido de hidrógeno 30%","peligros":["GHS05","GHS07"],"stock":300,"ubicacion":"Gabinete oxidantes B3","unidad":"mL","vence":"2027-03-06"},"hcl":{"cas":"7647-01-0","categoria":"Ácido","minimo":500,"nombre":"Ácido clorhídrico 37%","peligros":["GHS05","GHS07"],"stock":1200,"ubicacion":"Gabinete ácidos B1","unidad":"mL","vence":"2028-04-19"},"nacl":{"cas":"7647-14-5","categoria":"Sal","minimo":500,"nombre":"Cloruro de sodio","stock":3000,"ubicacion":"Estante C1","unidad":"g","vence":""},"naoh":{"cas":"1310-73-2","categoria":"Base","minimo":250,"nombre":"Hidróxido de sodio","peligros":["GHS05"],"stock":450,"ubicacion":"Estante C2","unidad":"g","vence":"2028-11-05"},"puntas200":{"categoria":"Consumible","minimo":500,"nombre":"Puntas de micropipeta 200 µL","stock":1500,"ubicacion":"Cajón D3","unidad":"unidad","vence":""},"tae":{"categoria":"Biología molecular","minimo":300,"nombre":"Buffer TAE 50X","stock":900,"ubicacion":"Refrigerador R1","unidad":"mL","vence":"2027-05-05"}},"movimientos":{"demo001":{"fecha":"2026-11-06 11:25","usuarioId":"est1","productoId":"hcl","producto":"Ácido clorhídrico 37%","unidad":"mL","tipo":"consumo","cantidad":50,"proyecto":"Proyecto de investigación","nota":""},"demo002":{"fecha":"2026-11-06 10:40","usuarioId":"est2","productoId":"puntas200","producto":"Puntas de micropipeta 200 µL","unidad":"unidad","tipo":"consumo","cantidad":5,"proyecto":"Tesis síntesis","nota":""},"demo003":{"fecha":"2026-11-09 09:55","usuarioId":"est1","productoId":"falcon50","producto":"Tubos Falcon 50 mL","unidad":"unidad","tipo":"consumo","cantidad":5,"proyecto":"Tesis síntesis","nota":""},"demo004":{"fecha":"2026-11-09 11:10","usuarioId":"est2","productoId":"naoh","producto":"Hidróxido de sodio","unidad":"g","tipo":"consumo","cantidad":1,"proyecto":"Práctica Bioquímica","nota":""},"demo005":{"fecha":"2026-11-10 11:10","usuarioId":"est2","productoId":"glucosa","producto":"Glucosa","unidad":"g","tipo":"consumo","cantidad":1,"proyecto":"Tesis síntesis","nota":""},"demo006":{"fecha":"2026-11-11 13:10","usuarioId":"est1","productoId":"falcon50","producto":"Tubos Falcon 50 mL","unidad":"unidad","tipo":"consumo","cantidad":10,"proyecto":"Tesis síntesis","nota":""},"demo007":{"fecha":"2026-11-12 12:25","usuarioId":"est1","productoId":"guantesM","producto":"Guantes de nitrilo talla M","unidad":"par","tipo":"consumo","cantidad":1,"proyecto":"Tesis síntesis","nota":""},"demo008":{"fecha":"2026-11-12 11:55","usuarioId":"est3","productoId":"puntas200","producto":"Puntas de micropipeta 200 µL","unidad":"unidad","tipo":"consumo","cantidad":5,"proyecto":"Proyecto de investigación","nota":""},"demo009":{"fecha":"2026-11-13 12:25","usuarioId":"est3","productoId":"hcl","producto":"Ácido clorhídrico 37%","unidad":"mL","tipo":"consumo","cantidad":10,"proyecto":"Proyecto de investigación","nota":""},"demo010":{"fecha":"2026-11-16 12:25","usuarioId":"est2","productoId":"puntas200","producto":"Puntas de micropipeta 200 µL","unidad":"unidad","tipo":"consumo","cantidad":5,"proyecto":"Práctica Bioquímica","nota":""},"demo011":{"fecha":"2026-11-16 10:25","usuarioId":"est3","productoId":"nacl","producto":"Cloruro de sodio","unidad":"g","tipo":"consumo","cantidad":1,"proyecto":"Tesis síntesis","nota":""},"demo012":{"fecha":"2026-11-17 12:40","usuarioId":"est1","productoId":"guantesM","producto":"Guantes de nitrilo talla M","unidad":"par","tipo":"consumo","cantidad":1,"proyecto":"Tesis síntesis","nota":""},"demo013":{"fecha":"2026-11-18 13:10","usuarioId":"est1","productoId":"nacl","producto":"Cloruro de sodio","unidad":"g","tipo":"consumo","cantidad":1,"proyecto":"Tesis síntesis","nota":""},"demo014":{"fecha":"2026-11-18 10:40","usuarioId":"est2","productoId":"falcon50","producto":"Tubos Falcon 50 mL","unidad":"unidad","tipo":"consumo","cantidad":10,"proyecto":"Tesis síntesis","nota":""},"demo015":{"fecha":"2026-11-18 12:10","usuarioId":"est3","productoId":"glucosa","producto":"Glucosa","unidad":"g","tipo":"consumo","cantidad":5,"proyecto":"Proyecto de investigación","nota":""},"demo016":{"fecha":"2026-11-19 13:25","usuarioId":"est1","productoId":"puntas200","producto":"Puntas de micropipeta 200 µL","unidad":"unidad","tipo":"consumo","cantidad":20,"proyecto":"Práctica Bioquímica","nota":""},"demo017":{"fecha":"2026-11-19 09:55","usuarioId":"est2","productoId":"naoh","producto":"Hidróxido de sodio","unidad":"g","tipo":"consumo","cantidad":2,"proyecto":"Tesis síntesis","nota":""},"demo018":{"fecha":"2026-11-19 10:40","usuarioId":"est3","productoId":"falcon50","producto":"Tubos Falcon 50 mL","unidad":"unidad","tipo":"consumo","cantidad":5,"proyecto":"Proyecto de investigación","nota":""},"demo019":{"fecha":"2026-11-20 12:10","usuarioId":"est1","productoId":"guantesM","producto":"Guantes de nitrilo talla M","unidad":"par","tipo":"consumo","cantidad":1,"proyecto":"Práctica Bioquímica","nota":""},"demo020":{"fecha":"2026-11-20 11:40","usuarioId":"est2","productoId":"hcl","producto":"Ácido clorhídrico 37%","unidad":"mL","tipo":"consumo","cantidad":50,"proyecto":"Práctica Bioquímica","nota":""},"demo021":{"fecha":"2026-11-20 10:40","usuarioId":"est3","productoId":"glucosa","producto":"Glucosa","unidad":"g","tipo":"consumo","cantidad":1,"proyecto":"Proyecto de investigación","nota":""},"demo022":{"fecha":"2026-11-23 10:10","usuarioId":"est3","productoId":"naoh","producto":"Hidróxido de sodio","unidad":"g","tipo":"consumo","cantidad":1,"proyecto":"Proyecto de investigación","nota":""},"demo023":{"fecha":"2026-11-24 10:55","usuarioId":"est2","productoId":"puntas200","producto":"Puntas de micropipeta 200 µL","unidad":"unidad","tipo":"consumo","cantidad":5,"proyecto":"Proyecto de investigación","nota":""},"demo024":{"fecha":"2026-11-24 09:40","usuarioId":"est3","productoId":"guantesM","producto":"Guantes de nitrilo talla M","unidad":"par","tipo":"consumo","cantidad":1,"proyecto":"Proyecto de investigación","nota":""},"demo025":{"fecha":"2026-11-25 12:10","usuarioId":"est2","productoId":"nacl","producto":"Cloruro de sodio","unidad":"g","tipo":"consumo","cantidad":1,"proyecto":"Tesis síntesis","nota":""},"demo026":{"fecha":"2026-11-25 12:40","usuarioId":"est3","productoId":"tae","producto":"Buffer TAE 50X","unidad":"mL","tipo":"consumo","cantidad":50,"proyecto":"Tesis síntesis","nota":""},"demo027":{"fecha":"2026-11-27 11:25","usuarioId":"est1","productoId":"hcl","producto":"Ácido clorhídrico 37%","unidad":"mL","tipo":"consumo","cantidad":50,"proyecto":"Práctica Bioquímica","nota":""},"demo028":{"fecha":"2026-11-27 10:55","usuarioId":"est3","productoId":"etanol","producto":"Etanol absoluto","unidad":"mL","tipo":"consumo","cantidad":10,"proyecto":"Proyecto de investigación","nota":""},"demo029":{"fecha":"2026-11-30 13:10","usuarioId":"est1","productoId":"glucosa","producto":"Glucosa","unidad":"g","tipo":"consumo","cantidad":1,"proyecto":"Tesis síntesis","nota":""},"demo030":{"fecha":"2026-12-01 11:25","usuarioId":"est1","productoId":"nacl","producto":"Cloruro de sodio","unidad":"g","tipo":"consumo","cantidad":2,"proyecto":"Práctica Bioquímica","nota":""},"demo031":{"fecha":"2026-12-02 12:55","usuarioId":"est1","productoId":"tae","producto":"Buffer TAE 50X","unidad":"mL","tipo":"consumo","cantidad":20,"proyecto":"Proyecto de investigación","nota":""},"demo032":{"fecha":"2026-12-02 10:55","usuarioId":"est2","productoId":"guantesM","producto":"Guantes de nitrilo talla M","unidad":"par","tipo":"consumo","cantidad":1,"proyecto":"Tesis síntesis","nota":""},"demo033":{"fecha":"2026-12-02 12:40","usuarioId":"est3","productoId":"tae","producto":"Buffer TAE 50X","unidad":"mL","tipo":"consumo","cantidad":50,"proyecto":"Proyecto de investigación","nota":""},"demo034":{"fecha":"2026-12-03 09:40","usuarioId":"est1","productoId":"nacl","producto":"Cloruro de sodio","unidad":"g","tipo":"consumo","cantidad":1,"proyecto":"Proyecto de investigación","nota":""},"demo035":{"fecha":"2026-12-03 09:40","usuarioId":"est2","productoId":"tae","producto":"Buffer TAE 50X","unidad":"mL","tipo":"consumo","cantidad":50,"proyecto":"Proyecto de investigación","nota":""},"demo036":{"fecha":"2026-12-03 12:25","usuarioId":"est3","productoId":"glucosa","producto":"Glucosa","unidad":"g","tipo":"consumo","cantidad":5,"proyecto":"Práctica Bioquímica","nota":""},"demo037":{"fecha":"2026-12-04 12:55","usuarioId":"est3","productoId":"hcl","producto":"Ácido clorhídrico 37%","unidad":"mL","tipo":"consumo","cantidad":20,"proyecto":"Tesis síntesis","nota":""},"demo-ing1":{"fecha":"2026-11-24 10:00","usuarioId":"encargada","productoId":"acetona","producto":"Acetona","unidad":"mL","tipo":"ingreso","cantidad":1000,"proyecto":"","nota":"Compra mensual"}},"asistencia":{"demo001":{"usuarioId":"est1","entrada":"2026-11-06 10:45","salida":"2026-11-06 12:45"},"demo002":{"usuarioId":"est2","entrada":"2026-11-06 10:00","salida":"2026-11-06 12:00"},"demo003":{"usuarioId":"est1","entrada":"2026-11-09 09:15","salida":"2026-11-09 11:15"},"demo004":{"usuarioId":"est2","entrada":"2026-11-09 10:30","salida":"2026-11-09 15:30"},"demo005":{"usuarioId":"est2","entrada":"2026-11-10 10:30","salida":"2026-11-10 12:30"},"demo006":{"usuarioId":"est1","entrada":"2026-11-11 12:30","salida":"2026-11-11 17:30"},"demo007":{"usuarioId":"est1","entrada":"2026-11-12 11:45","salida":"2026-11-12 15:45"},"demo008":{"usuarioId":"est3","entrada":"2026-11-12 11:15","salida":"2026-11-12 16:15"},"demo009":{"usuarioId":"est3","entrada":"2026-11-13 11:45","salida":"2026-11-13 16:45"},"demo010":{"usuarioId":"est2","entrada":"2026-11-16 11:45","salida":"2026-11-16 15:45"},"demo011":{"usuarioId":"est3","entrada":"2026-11-16 09:45","salida":"2026-11-16 11:45"},"demo012":{"usuarioId":"est1","entrada":"2026-11-17 12:00","salida":"2026-11-17 15:00"},"demo013":{"usuarioId":"est1","entrada":"2026-11-18 12:30","salida":"2026-11-18 17:30"},"demo014":{"usuarioId":"est2","entrada":"2026-11-18 10:00","salida":"2026-11-18 15:00"},"demo015":{"usuarioId":"est3","entrada":"2026-11-18 11:30","salida":"2026-11-18 14:30"},"demo016":{"usuarioId":"est1","entrada":"2026-11-19 12:45","salida":"2026-11-19 17:45"},"demo017":{"usuarioId":"est2","entrada":"2026-11-19 09:15","salida":"2026-11-19 14:15"},"demo018":{"usuarioId":"est3","entrada":"2026-11-19 10:00","salida":"2026-11-19 14:00"},"demo019":{"usuarioId":"est1","entrada":"2026-11-20 11:30","salida":"2026-11-20 15:30"},"demo020":{"usuarioId":"est2","entrada":"2026-11-20 11:00","salida":"2026-11-20 14:00"},"demo021":{"usuarioId":"est3","entrada":"2026-11-20 10:00","salida":"2026-11-20 13:00"},"demo022":{"usuarioId":"est3","entrada":"2026-11-23 09:30","salida":"2026-11-23 13:30"},"demo023":{"usuarioId":"est2","entrada":"2026-11-24 10:15","salida":"2026-11-24 13:15"},"demo024":{"usuarioId":"est3","entrada":"2026-11-24 09:00","salida":"2026-11-24 13:00"},"demo025":{"usuarioId":"est2","entrada":"2026-11-25 11:30","salida":"2026-11-25 13:30"},"demo026":{"usuarioId":"est3","entrada":"2026-11-25 12:00","salida":"2026-11-25 17:00"},"demo027":{"usuarioId":"est1","entrada":"2026-11-27 10:45","salida":"2026-11-27 14:45"},"demo028":{"usuarioId":"est3","entrada":"2026-11-27 10:15","salida":"2026-11-27 13:15"},"demo029":{"usuarioId":"est1","entrada":"2026-11-30 12:30","salida":"2026-11-30 15:30"},"demo030":{"usuarioId":"est1","entrada":"2026-12-01 10:45","salida":"2026-12-01 13:45"},"demo031":{"usuarioId":"est1","entrada":"2026-12-02 12:15","salida":"2026-12-02 14:15"},"demo032":{"usuarioId":"est2","entrada":"2026-12-02 10:15","salida":"2026-12-02 12:15"},"demo033":{"usuarioId":"est3","entrada":"2026-12-02 12:00","salida":"2026-12-02 14:00"},"demo034":{"usuarioId":"est1","entrada":"2026-12-03 09:00","salida":"2026-12-03 12:00"},"demo035":{"usuarioId":"est2","entrada":"2026-12-03 09:00","salida":"2026-12-03 14:00"},"demo036":{"usuarioId":"est3","entrada":"2026-12-03 11:45","salida":"2026-12-03 16:45"},"demo037":{"usuarioId":"est3","entrada":"2026-12-04 12:15","salida":"2026-12-04 17:15"}},"faltantes":{"demoF1":{"fecha":"2026-12-04 15:20","usuarioId":"est2","productoId":"guantesM","producto":"Guantes de nitrilo talla M","motivo":"insuficiente","detuvo":false,"retraso":"","comentario":"Quedaban pocos pares de talla M.","estado":"pendiente"},"demoF2":{"fecha":"2026-12-03 11:05","usuarioId":"est3","productoId":"agarosa","producto":"Agarosa","motivo":"insuficiente","detuvo":true,"retraso":"1-4","comentario":"No alcanzó para el gel de electroforesis.","estado":"pendiente"}},"auditoria":{}};
+ const pad=n=>String(n).padStart(2,'0'),fmtD=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ const mover=(s,k)=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}/.test(s))return s;const[y,m,d]=s.slice(0,10).split('-').map(Number);return fmtD(new Date(y,m-1,d+k))+s.slice(10)};
+ const semilla=()=>{
+  const hoy=new Date(),ayer=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-1);
+  const[y,m,d]=BASE.split('-').map(Number),k=Math.round((ayer-new Date(y,m-1,d))/864e5);
+  const st={};
+  for(const[c,docs]of Object.entries(SEED)){st[c]={};for(const[id,doc]of Object.entries(docs)){const n={...doc};for(const f of['fecha','entrada','salida','vence'])if(n[f])n[f]=mover(n[f],k);st[c][id]=n}}
+  const hace=min=>{const t=new Date(Date.now()-min*6e4);return `${fmtD(t)} ${pad(t.getHours())}:${pad(t.getMinutes())}`};
+  st.asistencia.demoHoy1={usuarioId:'est1',entrada:hace(95)};
+  st.asistencia.demoHoy2={usuarioId:'est3',entrada:hace(40)};
+  return st};
+ let st=null,mem=null;
+ const leer=()=>{try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){st=mem}if(!st){st=semilla();guardar()}};
+ const guardar=()=>{mem=st;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+ const subs={};
+ const snap=c=>({docs:Object.entries(st[c]||{}).map(([id,v])=>({id,data:()=>({...v})}))});
+ const avisar=c=>(subs[c]||[]).forEach(f=>setTimeout(()=>f(snap(c)),0));
+ const avisarTodo=()=>Object.keys(subs).forEach(avisar);
+ const nuevoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ const coleccion=c=>({
+  doc(id){id=id||nuevoId();return{id,
+   async get(){return{exists:!!st[c]?.[id],id,data:()=>({...st[c]?.[id]})}},
+   async set(d){(st[c]??={})[id]={...d};guardar();avisar(c)},
+   async update(d){if(!st[c]?.[id])throw new Error('El registro ya no existe.');st[c][id]={...st[c][id],...d};guardar();avisar(c)}}},
+  async add(d){const r=this.doc();await r.set(d);return r},
+  onSnapshot(next){(subs[c]??=[]).push(next);setTimeout(()=>next(snap(c)),0);return()=>{subs[c]=subs[c].filter(f=>f!==next)}}});
+ leer();
+ addEventListener('storage',e=>{if(e.key===KEY){leer();avisarTodo()}});
+ window.__labReset=()=>{st=semilla();guardar();avisarTodo()};
+ const descargas={async save({filename,data}){const u=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}};
+ window.claude={use:async n=>n==='db'?{collection:coleccion}:n==='downloads'?descargas:null};
+})()}
+const PROTO=`Prototipo académico · Proyecto de Sistemas de Información 2026 · No es un sistema oficial de la universidad${LOCAL?'<br>Versión de demostración: los datos se guardan solo en este navegador · <button class="lnk" data-act="resetDemo">Restablecer datos de demostración</button>':''}`;
+
+
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number(v||0).toLocaleString('es-CL',{maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const stamp=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const today=(off=0)=>{const d=new Date();d.setDate(d.getDate()+off);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+
+let db=null, dl=null;
+const S={usuarios:[],productos:[],movimientos:[],asistencia:[],loaded:{},me:null,flash:null};
+try{const m=sessionStorage.getItem('labUser');if(m)S.meId=m}catch(e){}
+
+const ROLES={
+ usuario:[['asistencia','Asistencia'],['consumo','Registrar consumo'],['faltante','Reportar faltante'],['stock','Consultar stock'],['mio','Mi historial']],
+ encargado:[['panel','Panel y alertas'],['asistencia','Asistencia'],['consumo','Registrar consumo'],['faltante','Reportar faltante'],['ingresos','Ingresos y conteos'],['inventario','Inventario'],['stock','Consultar stock'],['historicos','Históricos y exportación'],['usuarios','Usuarios'],['cambios','Registro de cambios']],
+ profesor:[['panel','Panel y alertas'],['stock','Consultar stock'],['historicos','Históricos y exportación']]
+};
+
+const FAM={vol:{'µL':0.001,'mL':1,'L':1000},masa:{'mg':0.001,'g':1,'kg':1000}};
+const famDe=u=>Object.values(FAM).find(f=>u in f);
+const unidadesPara=p=>{const f=famDe(p.unidad);return f?Object.keys(f):[p.unidad]};
+const aUnidadProducto=(cant,u,p)=>{const f=famDe(p.unidad);return f&&u in f?cant*f[u]/f[p.unidad]:cant};
+const PAR_UNIDAD={cp:'cu',ip:'iu',kp:'ku'};
+const optsUnidad=p=>unidadesPara(p).map(u=>`<option ${u===p.unidad?'selected':''}>${esc(u)}</option>`).join('');
+const estado=p=>p.stock<=0?['out','Agotado']:p.stock<=p.minimo?['low','Bajo mínimo']:['ok','OK'];
+const bajos=()=>S.productos.filter(p=>p.stock<=p.minimo);
+const porVencer=()=>S.productos.filter(p=>p.vence&&p.vence<=today(30)).sort((a,b)=>a.vence<b.vence?-1:1);
+const olvidada=a=>!a.salida&&a.entrada.slice(0,10)<today();
+const sesion=u=>S.asistencia.find(a=>a.usuarioId===u&&!a.salida&&!olvidada(a));
+const presentes=()=>S.asistencia.filter(a=>!a.salida&&!olvidada(a));
+const durVisita=a=>a.salidaAuto?'—':dur(a.entrada,a.salida||null);
+const notaSalida=a=>a.salidaAuto?'Sin salida marcada · cerrada automáticamente':a.cerradaPor?`Cerrada por ${uName(a.cerradaPor)}`:'';
+// Cierre automático: una visita sin salida de un día anterior se cierra con la hora de la última actividad de esa persona ese día.
+const cerrando=new Set();
+async function cerrarOlvidadas(){
+ if(!db||!S.me)return;
+ for(const a of S.asistencia.filter(olvidada)){
+  if(cerrando.has(a.id))continue;cerrando.add(a.id);
+  const dia=a.entrada.slice(0,10);
+  const ult=S.movimientos.filter(m=>m.usuarioId===a.usuarioId&&m.fecha.slice(0,10)===dia&&m.fecha>=a.entrada).map(m=>m.fecha).sort().pop();
+  try{await db.collection('asistencia').doc(a.id).update({salida:ult||a.entrada,salidaAuto:true})}catch(e){}
+ }
+}
+const uName=id=>S.usuarios.find(u=>u.id===id)?.nombre||id;
+const hashPin=async pin=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lab-uai::'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+
+function flash(kind,text){S.flash={kind,text};render(kind==='err')}
+
+/* ---------- Confirmación antes de guardar ---------- */
+let pendiente=null;
+function confirmar({titulo,sub,filas,avisos=[],boton,accion}){
+ pendiente=accion;
+ const m=$('#modal');
+ m.innerHTML=`<div class="mbg" data-m="no"></div><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <h2 id="mt">${esc(titulo)}</h2>${sub?`<p class="msub">${esc(sub)}</p>`:''}
+  <dl class="mrows">${filas.map(([k,v,big])=>`<div><dt>${esc(k)}</dt><dd class="${big?'big':''}">${esc(v)}</dd></div>`).join('')}</dl>
+  ${avisos.map(a=>`<p class="mav">⚠ ${esc(a)}</p>`).join('')}
+  <div class="mbtns"><button class="btn sec" data-m="no">Corregir</button><button class="btn" data-m="si">${esc(boton)}</button></div></div>`;
+ m.hidden=false;m.querySelector('[data-m=si]').focus();
+}
+function cerrarModal(){const m=$('#modal');m.hidden=true;m.innerHTML='';pendiente=null}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)cerrarModal()});
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-m]');if(!t)return;
+ if(t.dataset.m==='no'){cerrarModal();return}
+ const acc=pendiente;if(!acc)return;t.disabled=true;t.textContent='Guardando…';
+ try{const r=await acc();cerrarModal();if(r)flash(r[0],r[1])}catch(err){cerrarModal();flash('err',errText(err))}
+});
+function msgHTML(){if(!S.flash)return'';const f=S.flash;S.flash=null;return `<div class="msg ${f.kind}" role="status">${esc(f.text)}</div>`}
+
+function table(cols,rows,cls='stack'){
+ if(!rows.length)return '<p class="note">Sin registros.</p>';
+ return `<div class="scroll"><table class="${cls}"><thead><tr>${cols.map(c=>`<th class="${c[2]||''}">${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${
+ rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]||''}">${c[3]?c[1](r):esc(c[1](r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------------- Vistas ---------------- */
+/* ---------- utilidades de vista ---------- */
+const aFecha=f=>{const[d,t='00:00']=String(f).split(' ');const[y,m,dd]=d.split('-').map(Number);const[h,mi]=t.split(':').map(Number);return new Date(y,m-1,dd,h||0,mi||0)};
+const diasHasta=f=>{if(!f)return null;const h=new Date();h.setHours(0,0,0,0);return Math.round((aFecha(f)-h)/864e5)};
+const fmtF=f=>{const d=aFecha(f);return `${d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'}).replace('.','')} · ${String(f).slice(11,16)}`};
+const dur=(a,b)=>{const m=Math.max(0,Math.round(((b?aFecha(b):new Date())-aFecha(a))/6e4));return m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`};
+const qtyTxt=m=>`${num(Math.abs(m.cantidad))} ${m.unidad}`;
+const qtyIng=m=>m.unidadIngresada&&m.unidadIngresada!==m.unidad?`${m.tipo==='ajuste'?'contado':'ingresado'}: ${num(m.cantidadIngresada)} ${m.unidadIngresada}`:'';
+// Pictogramas de peligro SGA (dibujos simplificados)
+const HZ={
+ GHS02:['Inflamable','<path d="M12 18.5c-2.6 0-4-1.7-4-3.6 0-2.3 2-3.4 2.4-6 1.3 1 1.6 2.3 1.4 3.4.9-.5 1.6-1.6 1.6-3 1.8 1.5 2.6 3.6 2.6 5.4 0 2.2-1.6 3.8-4 3.8z"/><rect x="6.5" y="19.3" width="11" height="1.2"/>'],
+ GHS03:['Oxidante','<circle cx="12" cy="16" r="3.3" fill="none" stroke="#111" stroke-width="1.6"/><path d="M12 12.3c-1.8 0-2.7-1.1-2.7-2.4 0-1.6 1.4-2.3 1.6-4.1.9.7 1.1 1.6 1 2.3.6-.3 1.1-1.1 1.1-2 1.2 1 1.8 2.4 1.8 3.7 0 1.4-1.1 2.5-2.8 2.5z"/><rect x="6.5" y="20" width="11" height="1.1"/>'],
+ GHS05:['Corrosivo','<rect x="5.6" y="6.4" width="5.2" height="1.9" rx=".4" transform="rotate(-28 8.2 7.3)"/><rect x="13.2" y="6.4" width="5.2" height="1.9" rx=".4" transform="rotate(28 15.8 7.3)"/><ellipse cx="9.3" cy="10.6" rx=".6" ry=".9"/><ellipse cx="9.3" cy="13" rx=".6" ry=".9"/><ellipse cx="14.7" cy="10.6" rx=".6" ry=".9"/><ellipse cx="14.7" cy="13" rx=".6" ry=".9"/><path d="M6.3 15.2h5v2.6h-5zM12.7 15.2h5v2.6h-5z"/><path d="M8.6 15.2l.7 1 .7-1zM14.9 15.2l.7 1 .7-1z" fill="#fff"/>'],
+ GHS06:['Tóxico','<circle cx="12" cy="10.5" r="3.6"/><rect x="10.3" y="13.3" width="3.4" height="2"/><circle cx="10.7" cy="10.2" r="1" fill="#fff"/><circle cx="13.3" cy="10.2" r="1" fill="#fff"/><path d="M7 15.5l10 4M17 15.5l-10 4" stroke="#111" stroke-width="1.5"/>'],
+ GHS07:['Irritante / nocivo','<rect x="11" y="6.5" width="2" height="8.5" rx=".8"/><circle cx="12" cy="17.6" r="1.3"/>'],
+ GHS08:['Peligro para la salud','<circle cx="12" cy="7.8" r="2.3"/><path d="M7.5 19.5c0-4 1.8-8.5 4.5-8.5s4.5 4.5 4.5 8.5z"/><path d="M12 12.6l.8 1.7 1.8.2-1.3 1.2.4 1.8-1.7-.9-1.7.9.4-1.8-1.3-1.2 1.8-.2z" fill="#fff"/>'],
+ GHS09:['Peligro para el ambiente','<path d="M8 19.5V11M8 12.5l-2-2.2M8 14l2.2-2.6" stroke="#111" stroke-width="1.2" fill="none"/><path d="M11 17.3c1.4-1.6 3.2-2 5-1.4l1.9-1.1v3.8L16 17.5c-1.8.6-3.6.2-5-1.4z"/><rect x="5" y="19.5" width="14" height="1"/>'],
+ GHS01:['Explosivo','<circle cx="12" cy="13" r="3.2"/><path d="M12 5.5v3M12 17.5v3M5 13h3M16 13h3M7.2 8.2l2 2M16.8 8.2l-2 2M7.2 17.8l2-2M16.8 17.8l-2-2" stroke="#111" stroke-width="1.3"/>'],
+ GHS04:['Gas a presión','<rect x="6" y="10.5" width="12" height="5" rx="2.5"/><rect x="17.5" y="11.8" width="2" height="2.4"/>']};
+const HZORD=['GHS02','GHS03','GHS05','GHS06','GHS07','GHS08','GHS09','GHS01','GHS04'];
+const pictoSVG=(c,sz=26)=>HZ[c]?`<svg class="ghs" width="${sz}" height="${sz}" viewBox="0 0 24 24" role="img" aria-label="${HZ[c][0]}"><title>${HZ[c][0]}</title><rect x="4.2" y="4.2" width="15.6" height="15.6" transform="rotate(45 12 12)" fill="#fff" stroke="#d1001f" stroke-width="1.8"/><g fill="#111">${HZ[c][1]}</g></svg>`:'';
+const hzList=p=>(Array.isArray(p.peligros)?p.peligros:[]).filter(c=>HZ[c]);
+const hzIcons=(p,sz)=>hzList(p).map(c=>pictoSVG(c,sz)).join('');
+const hzTxt=p=>hzList(p).map(c=>HZ[c][0].toLowerCase()).join(', ');
+const hzPicker=(pref,sel)=>`<fieldset class="hzpick"><legend>Pictogramas de peligro <span class="opt">(según la etiqueta o la hoja de seguridad)</span></legend>${HZORD.map(c=>`<label class="hzopt"><input type="checkbox" class="${pref}" value="${c}" ${sel.includes(c)?'checked':''}>${pictoSVG(c,30)}<span>${HZ[c][0]}</span></label>`).join('')}</fieldset>`;
+const TIPO={consumo:'Consumo',ingreso:'Ingreso',ajuste:'Ajuste'};
+// N° CAS: formato 1234567-12-1 con dígito verificador
+const casValido=c=>{const m=/^(\d{2,7})-(\d{2})-(\d)$/.exec(c);if(!m)return false;const d=(m[1]+m[2]).split('').reverse();return d.reduce((t,x,i)=>t+Number(x)*(i+1),0)%10===Number(m[3])};
+const codTxt=p=>[p.cas?`CAS ${p.cas}`:'',p.catalogo?`Cat. ${p.catalogo}`:''].filter(Boolean).join(' · ');
+const avisosCod=(c,excl)=>{const a=[];if(c.cas&&!casValido(c.cas))a.push(`El N° CAS "${c.cas}" no tiene un formato válido (ej.: 64-17-5). Revísalo en la etiqueta.`);
+ const dup=c.cas&&S.productos.find(x=>x.id!==excl&&x.cas===c.cas);if(dup)a.push(`Ya existe un producto con el mismo CAS: ${dup.nombre}. Puede estar bien si es otra concentración o formato.`);
+ const dc=c.catalogo&&S.productos.find(x=>x.id!==excl&&(x.catalogo||'').toLowerCase()===c.catalogo.toLowerCase());if(dc)a.push(`El código de catálogo ya está asignado a ${dc.nombre}.`);return a};
+const ROLTXT={usuario:'Usuario',encargado:'Encargado',profesor:'Profesor'};
+const chip=(act,v,cur,t,k='')=>`<button class="chip ${cur===v?'on':''}" data-act="${act}" data-v="${esc(v)}"${k?` data-k="${k}"`:''}>${esc(t)}</button>`;
+function tablaMov(ms,cols){
+ const C={fecha:['Fecha',m=>`<span class="nw">${esc(fmtF(m.fecha))}</span>`,''],
+  usuario:['Usuario',m=>esc(uName(m.usuarioId)),''],
+  producto:['Producto',m=>`<b class="pn">${esc(m.producto)}</b>`,''],
+  tipo:['Tipo',m=>`<span class="tt ${esc(m.tipo)}">${esc(TIPO[m.tipo]||m.tipo)}</span>`,''],
+  cantidad:['Cantidad',m=>`<b>${m.tipo==='ajuste'&&m.cantidad>0?'+':m.tipo==='ajuste'?'−':m.tipo==='consumo'?'−':'+'}${esc(qtyTxt(m))}</b>${qtyIng(m)?`<small>${esc(qtyIng(m))}</small>`:''}`,'n'],
+  detalle:['Proyecto / nota',m=>esc(m.proyecto||m.nota||'—')+(m.venceLote?`<small>Vence: ${esc(m.venceLote)}</small>`:''),'']};
+ if(!ms.length)return '<div class="okbox"><b>Sin movimientos.</b><span>No hay registros para mostrar.</span></div>';
+ return `<div class="scroll"><table class="inv stack"><thead><tr>${cols.map(c=>`<th class="${C[c][2]}">${C[c][0]}</th>`).join('')}</tr></thead><tbody>${
+  ms.map(m=>`<tr>${cols.map(c=>`<td class="${C[c][2]}">${C[c][1](m)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function infoProd(p){
+ if(!p)return '';
+ const[e,t]=estado(p),d=diasHasta(p.vence),w=Math.max(0,Math.min(100,p.minimo?p.stock/(p.minimo*2)*100:100));
+ return `<div class="pinfo"><span class="lbl">Producto seleccionado</span><h3>${esc(p.nombre)}</h3><p class="loc">${esc(p.categoria||'Otro')}${codTxt(p)?` · ${esc(codTxt(p))}`:''}</p>
+  <dl class="mrows"><div><dt>Dónde está</dt><dd class="big">${esc(p.ubicacion)}</dd></div>
+  <div><dt>Disponible</dt><dd><b>${num(p.stock)} ${esc(p.unidad)}</b> <span class="tag ${e}">${t}</span><span class="mini ${e}"><i style="width:${w}%"></i></span></dd></div>
+  ${hzList(p).length?`<div><dt>Peligros</dt><dd><span class="hzrow big">${hzIcons(p,34)}</span><small class="hzlab">${esc(hzTxt(p))}</small></dd></div>`:''}
+  <div><dt>Mínimo</dt><dd>${num(p.minimo)} ${esc(p.unidad)}</dd></div>
+  <div><dt>Vence</dt><dd>${p.vence?`${esc(p.vence)} <small class="${d!=null&&d<=30?'wtxt':'muted'}">(${d<0?'vencido':d===0?'hoy':`en ${d} días`})</small>`:'—'}</dd></div></dl></div>`;
+}
+function listaProductos(k,editable){
+ const I=S[k]||(S[k]={q:'',cat:'',est:'',edit:null,add:false});
+ const cats=[...new Set(S.productos.map(p=>p.categoria||'Otro'))].sort((a,b)=>a.localeCompare(b));
+ const q=I.q.toLowerCase(),venc=p=>{const d=diasHasta(p.vence);return d!=null&&d<=30};
+ const ps=[...S.productos].filter(p=>(!q||[p.nombre,p.categoria,p.ubicacion,p.cas,p.catalogo].some(x=>(x||'').toLowerCase().includes(q)))
+  &&(!I.cat||(p.categoria||'Otro')===I.cat)&&(!I.est||(I.est==='bajo'?p.stock<=p.minimo:venc(p)))).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+ const nBajo=S.productos.filter(p=>p.stock<=p.minimo).length,nVen=S.productos.filter(venc).length;
+ const fila=p=>{
+  const [e,t]=estado(p),d=diasHasta(p.vence),w=Math.max(0,Math.min(100,p.minimo?p.stock/(p.minimo*2)*100:100));
+  const vt=d==null?'<span class="muted">—</span>':`${esc(p.vence)}<small class="${d<=30?'wtxt':''}">${d<0?'vencido':d===0?'vence hoy':`en ${d} días`}</small>`;
+  const ed=editable&&I.edit===p.id;
+  const row=`<tr class="${ed?'editing':''}"><td><b class="pn">${esc(p.nombre)}</b><small>${esc(p.categoria||'Otro')}</small>${codTxt(p)?`<small class="cod">${esc(codTxt(p))}</small>`:''}${hzList(p).length?`<span class="hzrow">${hzIcons(p,22)}</span>`:''}</td>
+   <td>${esc(p.ubicacion)}</td>
+   <td class="n"><b>${num(p.stock)} ${esc(p.unidad)}</b><span class="mini ${e}" title="La marca indica el mínimo"><i style="width:${w}%"></i></span></td>
+   <td class="n">${num(p.minimo)} ${esc(p.unidad)}</td><td class="n">${vt}</td>
+   <td><span class="tag ${e}">${t}</span></td>
+   ${editable?`<td class="n">${ed?'':`<button class="btn sec" data-act="invEdit" data-id="${esc(p.id)}">Editar</button>`}</td>`:''}</tr>`;
+  if(!ed)return row;
+  return row+`<tr class="editrow" data-id="${esc(p.id)}"><td colspan="7"><div class="egrid">
+   <div><label for="eu_${esc(p.id)}">Ubicación</label><input id="eu_${esc(p.id)}" class="eu" value="${esc(p.ubicacion)}"></div>
+   <div><label for="em_${esc(p.id)}">Stock mínimo (${esc(p.unidad)})</label><input id="em_${esc(p.id)}" class="em" type="number" min="0" step="any" value="${esc(p.minimo)}"></div>
+   <div><label for="ev_${esc(p.id)}">Vencimiento</label><input id="ev_${esc(p.id)}" class="ev" type="date" value="${esc(p.vence||'')}"></div>
+   <div><label for="ec_${esc(p.id)}">Código de catálogo <span class="opt">(opcional)</span></label><input id="ec_${esc(p.id)}" class="ec" value="${esc(p.catalogo||'')}" placeholder="Ej.: del proveedor"></div>
+   <div><label for="ex_${esc(p.id)}">N° CAS <span class="opt">(opcional)</span></label><input id="ex_${esc(p.id)}" class="ex" value="${esc(p.cas||'')}" placeholder="Ej.: 64-17-5"></div>
+   <div class="hzwrap">${hzPicker('ehz',hzList(p))}</div>
+   <div class="ebtns"><button class="btn sec" data-act="invEditCancel">Cancelar</button><button class="btn" data-act="guardarProd">Guardar</button></div></div>
+   <p class="note">El stock no se edita aquí: se cambia con un ingreso, un consumo o un conteo periódico.</p></td></tr>`;
+ };
+ return `<div class="itools">
+  <div class="isearch"><label for="${k}_q">Buscar</label><input id="${k}_q" class="lq" data-k="${k}" value="${esc(I.q)}" placeholder="Nombre, categoría, ubicación, N° CAS o catálogo"></div>
+  <div class="chips" role="group" aria-label="Estado">${chip('lEst','',I.est,'Todos',k)}${chip('lEst','bajo',I.est,`Bajo el mínimo (${nBajo})`,k)}${chip('lEst','vence',I.est,`Por vencer (${nVen})`,k)}</div>
+  <div class="chips" role="group" aria-label="Categoría">${chip('lCat','',I.cat,'Todas las categorías',k)}${cats.map(c=>chip('lCat',c,I.cat,c,k)).join('')}</div>
+ </div>
+ ${ps.length?`<div class="scroll"><table class="inv stack"><thead><tr><th>Producto</th><th>Ubicación</th><th class="n">Stock</th><th class="n">Mínimo</th><th class="n">Vence</th><th>Estado</th>${editable?'<th></th>':''}</tr></thead>
+ <tbody>${ps.map(fila).join('')}</tbody></table></div>
+ <p class="note">Mostrando ${ps.length} de ${S.productos.length} productos. La barra de stock llega a la mitad cuando el producto está justo en su mínimo.</p>`
+ :'<div class="okbox"><b>No hay productos que coincidan.</b><span>Cambia la búsqueda o los filtros.</span></div>'}`;
+}
+
+function vLogin(){
+ const us=S.usuarios.filter(u=>u.activo!==false);
+ const hero=`<div class="hero"><div class="in"><h1><b>Sistema de información</b> del laboratorio</h1><p>Laboratorio de Bioingeniería y Química · Registro de asistencia, consumo e inventario</p></div></div>`;
+ if(!us.length) return hero+`<div class="login"><div class="card"><p class="note">La base de datos aún no tiene usuarios cargados.</p></div></div>`;
+ return hero+`<div class="login">${msgHTML()}
+ <form id="fLogin" class="card"><label for="lu">Usuario</label><select id="lu">${us.map(u=>`<option value="${esc(u.id)}">${esc(u.nombre)} (${esc((ROLTXT[u.rol]||u.rol).toLowerCase())})</option>`).join('')}</select>
+ <div style="height:14px"></div><label for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" autocomplete="off" placeholder="Demo: 1234">
+ <div style="height:18px"></div><button class="btn" type="submit">Ingresar</button>
+ <p class="note" style="margin:18px 0 0">Este sistema registra tu asistencia y los insumos que usas solo para gestionar el inventario del laboratorio (Ley 21.719). No se usa para evaluar ni sancionar.</p></form></div>
+ <div class="proto">${PROTO}</div>`;
+}
+
+function vAsistencia(){
+ const s=sesion(S.me.id),pres=presentes();
+ const mias=S.asistencia.filter(a=>a.usuarioId===S.me.id&&(a.salida||olvidada(a))).sort((a,b)=>a.entrada<b.entrada?1:-1);
+ const ult=mias[0];
+ const esEnc=S.me.rol==='encargado';
+ const nCons=s?S.movimientos.filter(m=>m.usuarioId===S.me.id&&m.tipo==='consumo'&&m.fecha>=s.entrada).length:0;
+ return `<div class="ihead"><div><h1>Asistencia</h1><p class="note">Marca tu entrada al llegar y tu salida al irte. Cada consumo queda asociado a tu visita.</p></div></div>${msgHTML()}
+ <div class="cols"><section>
+  <div class="scard ${s?'in':'out'}">
+   <span class="lbl">${s?'Estás en el laboratorio':'Fuera del laboratorio'}</span>
+   <p class="sbig">${s?`Desde las ${esc(s.entrada.slice(11,16))}`:'No has marcado entrada'}</p>
+   <p class="note">${s?`Llevas ${dur(s.entrada)} · ${nCons} ${nCons===1?'consumo registrado':'consumos registrados'} en esta visita`:ult?(ult.salidaAuto||olvidada(ult)?`Tu última visita (${esc(fmtF(ult.entrada))}) quedó sin salida marcada y se cerró automáticamente. Recuerda marcar tu salida al irte.`:`Tu última visita fue el ${esc(fmtF(ult.entrada))} y duró ${dur(ult.entrada,ult.salida)}.`):'Aún no tienes visitas registradas.'}</p>
+   <div class="sbtns">${s?`<button class="btn" data-act="salida">Registrar salida</button><a class="btn sec" href="#consumo">Registrar consumo</a>`:`<button class="btn" data-act="entrada">Registrar entrada</button>`}</div>
+  </div>
+  <h2>Tus últimas visitas</h2>
+  ${mias.length?`<div class="scroll"><table class="inv stack"><thead><tr><th>Día</th><th class="n">Entrada</th><th class="n">Salida</th><th class="n">Duración</th></tr></thead><tbody>${
+   mias.slice(0,8).map(a=>`<tr><td>${esc(aFecha(a.entrada).toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'}))}</td><td class="n">${esc(a.entrada.slice(11,16))}</td><td class="n">${a.salidaAuto||olvidada(a)?'<span class="wtxt">No marcada</span>':esc(a.salida.slice(11,16))}${notaSalida(a)&&!a.salidaAuto?`<small>${esc(notaSalida(a))}</small>`:''}</td><td class="n"><b>${a.salidaAuto||olvidada(a)?'—':dur(a.entrada,a.salida)}</b></td></tr>`).join('')}</tbody></table></div>`
+   :'<p class="note">Sin visitas anteriores.</p>'}
+ </section><aside>
+  <h2>En el laboratorio ahora</h2>
+  ${pres.length?`<ul class="slist">${pres.map(a=>`<li><span>${esc(uName(a.usuarioId))}${a.usuarioId===S.me.id?' <small class="inl">(tú)</small>':''}</span><small>desde ${esc(a.entrada.slice(11,16))}${esEnc&&a.usuarioId!==S.me.id?` · <button class="lnk" data-act="cerrarVisita" data-id="${esc(a.id)}">Cerrar visita</button>`:''}</small></li>`).join('')}</ul>`:'<p class="note">No hay nadie registrado en este momento.</p>'}
+  ${esEnc?'<p class="note">Si alguien se fue sin marcar su salida, puedes cerrar su visita. Las visitas que quedan abiertas de un día para otro se cierran solas.</p>':''}
+ </aside></div>`;
+}
+
+function vConsumo(){
+ const s=sesion(S.me.id);
+ if(!s) return `<div class="ihead"><div><h1>Registrar consumo</h1></div></div>${msgHTML()}
+  <div class="scard out"><span class="lbl">Antes de registrar</span><p class="sbig">Marca tu entrada al laboratorio</p>
+  <p class="note">Cada consumo queda asociado a tu visita, así el laboratorio sabe quién usó qué y cuándo.</p>
+  <div class="sbtns"><button class="btn" data-act="entrada">Registrar entrada</button></div></div>`;
+ const ps=[...S.productos].sort((a,b)=>a.nombre.localeCompare(b.nombre));
+ const visita=S.movimientos.filter(m=>m.usuarioId===S.me.id&&m.tipo==='consumo'&&m.fecha>=s.entrada).sort((a,b)=>a.fecha<b.fecha?1:-1);
+ const proys=[...new Set(S.movimientos.filter(m=>m.usuarioId===S.me.id&&m.proyecto).map(m=>m.proyecto))];
+ return `<div class="ihead"><div><h1>Registrar consumo</h1><p class="note">Visita iniciada a las ${esc(s.entrada.slice(11,16))} · ${visita.length} ${visita.length===1?'consumo':'consumos'} en esta visita</p></div></div>${msgHTML()}
+ <div class="cgrid"><div class="ca">
+  <form id="fCons" class="fcard">
+   <div><label for="cp">Reactivo o material</label><select id="cp">${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)} — quedan ${num(p.stock)} ${esc(p.unidad)}</option>`).join('')}</select></div>
+   <div class="row2"><div><label for="cc">Cantidad que usaste</label><input id="cc" type="number" min="0" step="any" required placeholder="0"></div>
+   <div><label for="cu">Unidad</label><select id="cu">${ps.length?optsUnidad(ps[0]):''}</select></div></div>
+   <div><label for="cj">Proyecto o práctica</label><input id="cj" list="proylist" placeholder="Ej.: Tesis síntesis"><datalist id="proylist">${proys.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+   <div><button class="btn wide-btn" type="submit">Registrar consumo</button></div>
+  </form></div>
+  <div class="ci"><div id="pinfo">${infoProd(ps[0])}</div><p class="note faltlink">¿No encontraste el producto? <button class="lnk" data-act="reportar">Reportar faltante</button></p></div>
+  <div class="cv2"><h2>En esta visita</h2>
+  ${visita.length?tablaMov(visita,['fecha','producto','cantidad','detalle']):'<p class="note">Todavía no registras consumos en esta visita.</p>'}</div>
+ </div>`;
+}
+
+function vStock(){
+ return `<div class="ihead"><div><h1>Consultar stock</h1><p class="note">Busca un reactivo o material para ver cuánto queda y dónde está guardado.</p></div></div>
+ ${listaProductos('stk',false)}`;
+}
+
+function vMio(){
+ const M=S.mio||(S.mio={per:'30'});
+ const todos=S.movimientos.filter(m=>m.usuarioId===S.me.id).sort((a,b)=>a.fecha<b.fecha?1:-1);
+ const desde=M.per==='todo'?'':today(-Number(M.per));
+ const ms=todos.filter(m=>!desde||m.fecha>=desde);
+ const proys=new Set(ms.map(m=>m.proyecto).filter(Boolean)).size,prods=new Set(ms.map(m=>m.productoId)).size;
+ return `<div class="ihead"><div><h1>Mi historial</h1><p class="note">${todos.length} ${todos.length===1?'registro':'registros'} en total · en el período: ${ms.length} ${ms.length===1?'consumo':'consumos'}, ${prods} ${prods===1?'producto':'productos'}, ${proys} ${proys===1?'proyecto':'proyectos'}</p></div></div>
+ <div class="itools"><div class="chips" role="group" aria-label="Período">${chip('mioPer','30',M.per,'Últimos 30 días')}${chip('mioPer','90',M.per,'Últimos 90 días')}${chip('mioPer','todo',M.per,'Todo')}</div></div>
+ ${tablaMov(ms,['fecha','producto','cantidad','detalle'])}`;
+}
+
+function vPanel(){
+ const b=bajos().sort((x,y)=>(x.stock/(x.minimo||1))-(y.stock/(y.minimo||1))),d30=today(-30);
+ const hoyD=new Date();hoyD.setHours(0,0,0,0);
+ const diasA=f=>{const[y,m,d]=f.split('-').map(Number);return Math.round((new Date(y,m-1,d)-hoyD)/864e5)};
+ const v=porVencer().map(p=>({p,d:diasA(p.vence)}));
+ const c30=S.movimientos.filter(m=>m.tipo==='consumo'&&m.fecha>=d30),nCons=c30.length;
+ const quienes=new Set(c30.map(m=>m.usuarioId)).size,cuales=new Set(c30.map(m=>m.productoId)).size;
+ const pl=(n,a,b)=>n===1?a:b;
+ const lista=xs=>xs.length<=2?xs.join(' y '):`${xs.slice(0,2).join(', ')} y ${xs.length-2} más`;
+ const pres=presentes();
+ const rec=[...S.movimientos].sort((x,y)=>x.fecha<y.fecha?1:-1).slice(0,6);
+ const puedeReponer=S.me.rol==='encargado';
+ const pend=pendientes();
+ const diasTxt=d=>d<0?`venció hace ${-d} día${d===-1?'':'s'}`:d===0?'vence hoy':`vence en ${d} día${d===1?'':'s'}`;
+ const tipoTxt={consumo:'usó',ingreso:'ingresó',ajuste:'ajustó'};
+
+ const alertas=b.length?b.map(p=>{
+  const pct=Math.max(0,Math.min(100,p.minimo?p.stock/p.minimo*100:100)),ag=p.stock<=0;
+  return `<article class="acard ${ag?'out':''}">
+   <div class="ahead"><div><span class="sev">${ag?'Agotado':'Bajo el mínimo'}</span><h3>${esc(p.nombre)}</h3><p class="loc">${esc(p.ubicacion)}</p></div>
+   ${puedeReponer?`<button class="btn" data-act="reponer" data-id="${esc(p.id)}">Registrar ingreso</button>`:''}</div>
+   <div class="meter" role="img" aria-label="${esc(num(p.stock))} de ${esc(num(p.minimo))} ${esc(p.unidad)}"><i style="width:${pct}%"></i></div>
+   <p class="afoot"><b>${num(p.stock)} ${esc(p.unidad)}</b> de ${num(p.minimo)} ${esc(p.unidad)} mínimo · faltan <b>${num(Math.max(p.minimo-p.stock,0))} ${esc(p.unidad)}</b></p>
+  </article>`}).join(''):`<div class="okbox"><b>Todo el stock está sobre el mínimo.</b><span>No hay reposiciones pendientes.</span></div>`;
+
+ return `<h1>Panel del laboratorio</h1>${msgHTML()}
+ <div class="strip">
+  <div class="${b.length?'hot':''}"><b>${b.length}</b><span>${pl(b.length,'producto','productos')} bajo el stock mínimo</span>
+   <small>${b.length?esc(lista(b.map(p=>p.nombre))):`de ${S.productos.length} productos en inventario`}</small></div>
+  <div class="${v.length?'hot':''}"><b>${v.length}</b><span>${pl(v.length,'producto vence','productos vencen')} en 30 días</span>
+   <small>${v.length?esc(lista(v.map(({p,d})=>`${p.nombre} (${d<0?'vencido':d===0?'hoy':d===1?'mañana':'en '+d+' días'})`))):'Ninguno por vencer'}</small></div>
+  <div><b>${pres.length}</b><span>${pl(pres.length,'persona','personas')} en el laboratorio ahora</span>
+   <small>${pres.length?esc(lista(pres.map(a=>`${uName(a.usuarioId)} desde ${a.entrada.slice(11)}`))):'Nadie ha marcado entrada'}</small></div>
+  <div><b>${nCons}</b><span>${pl(nCons,'consumo registrado','consumos registrados')} en 30 días</span>
+   <small>${nCons?`por ${quienes} ${pl(quienes,'persona','personas')} · ${cuales} ${pl(cuales,'producto','productos')} distintos`:'Sin consumos en el período'}</small></div>
+ </div>
+ <div class="cols">
+  <section>
+   <h2>Faltantes reportados</h2>
+   ${pend.length?pend.map(r=>{const p=S.productos.find(x=>x.id===r.productoId);return `<article class="acard fcardr ${r.detuvo?'out':''}">
+    <div class="ahead"><div><span class="sev">${r.detuvo?'Detuvo un trabajo':'Reportado'} · ${esc(uName(r.usuarioId))} · ${esc(fmtF(r.fecha))}</span><h3>${esc(r.producto)}</h3>
+    <p class="loc">${esc(MOTIVO[r.motivo]||r.motivo)}${r.detuvo?` · retraso estimado: ${esc((RETRASO[r.retraso]||'').toLowerCase())}`:''}${p?` · en sistema: ${num(p.stock)} ${esc(p.unidad)} en ${esc(p.ubicacion)}`:' · no está en el inventario'}</p>
+    ${r.comentario?`<p class="afoot">“${esc(r.comentario)}”</p>`:''}</div>
+    ${puedeReponer?`<div class="abtns">${p?`<button class="btn sec" data-act="reponer" data-id="${esc(p.id)}">Registrar ingreso</button>`:''}<button class="btn" data-act="resolver" data-id="${esc(r.id)}">Marcar resuelto</button></div>`:''}</div>
+   </article>`}).join(''):'<div class="okbox"><b>No hay faltantes pendientes.</b><span>Cuando alguien reporte un producto que no encontró, aparecerá aquí.</span></div>'}
+   <h2>Reposición</h2>${alertas}</section>
+  <aside>
+   <h2>En el laboratorio</h2>
+   ${pres.length?`<ul class="slist">${pres.map(a=>`<li><span>${esc(uName(a.usuarioId))}</span><small>desde ${esc(a.entrada.slice(11,16))}${puedeReponer&&a.usuarioId!==S.me.id?` · <button class="lnk" data-act="cerrarVisita" data-id="${esc(a.id)}">Cerrar visita</button>`:''}</small></li>`).join('')}</ul>`:'<p class="note">No hay nadie registrado en este momento.</p>'}
+   <h2>Por vencer</h2>
+   ${v.length?`<ul class="slist">${v.map(({p,d})=>`<li class="${d<=15?'warn':''}"><span>${esc(p.nombre)}<small>${esc(p.ubicacion)}</small></span><small>${diasTxt(d)}</small></li>`).join('')}</ul>`:'<p class="note">Nada vence en los próximos 30 días.</p>'}
+   <h2>Actividad reciente</h2>
+   ${rec.length?`<ul class="slist feed">${rec.map(m=>`<li><span><b>${esc(uName(m.usuarioId))}</b> ${tipoTxt[m.tipo]||esc(m.tipo)} ${esc(num(Math.abs(m.cantidad)))} ${esc(m.unidad)} de ${esc(m.producto)}</span><small>${esc(m.fecha.slice(5).replace('-','/'))}</small></li>`).join('')}</ul>`:'<p class="note">Sin movimientos.</p>'}
+  </aside>
+ </div>`;
+}
+
+const MOTIVO={ubicacion:'No estaba en su ubicación',agotado:'Se había acabado',insuficiente:'No alcanzaba la cantidad',estado:'Vencido o en mal estado'};
+const RETRASO={'<1':'Menos de 1 día','1-4':'1 a 4 días','5-10':'5 a 10 días','>10':'Más de 10 días'};
+const faltTxt=r=>r.detuvo?`Detuvo el trabajo · ${RETRASO[r.retraso]||''}`:'No detuvo el trabajo';
+const pendientes=()=>(S.faltantes||[]).filter(r=>r.estado!=='resuelto').sort((a,b)=>a.fecha<b.fecha?1:-1);
+function vFaltante(){
+ const ps=[...S.productos].sort((a,b)=>a.nombre.localeCompare(b.nombre));
+ const pre=S.preFal;S.preFal=null;
+ const mios=(S.faltantes||[]).filter(r=>r.usuarioId===S.me.id).sort((a,b)=>a.fecha<b.fecha?1:-1);
+ const radios=(name,obj)=>Object.entries(obj).map(([v,t])=>`<label class="ropt"><input type="radio" name="${name}" value="${esc(v)}">${esc(t)}</label>`).join('');
+ return `<div class="ihead"><div><h1><b>Reportar faltante</b></h1></div></div>${msgHTML()}
+ <div class="cgrid"><div class="ca">
+  <form id="fFal" class="fcard">
+   <div><label for="fp">¿Qué buscabas?</label><select id="fp" required><option value="">Elige el producto…</option>${ps.map(p=>`<option value="${esc(p.id)}" ${pre===p.id?'selected':''}>${esc(p.nombre)} — ${esc(p.ubicacion)}</option>`).join('')}<option value="__otro">Otro (no está en el inventario)</option></select></div>
+   <div id="foWrap" hidden><label for="fo">Nombre del producto</label><input id="fo" placeholder="Ej.: Metanol grado HPLC"></div>
+   <fieldset class="rgroup"><legend>¿Qué pasó?</legend>${radios('fm',MOTIVO)}</fieldset>
+   <fieldset class="rgroup"><legend>¿Esto detuvo o retrasó tu experimento, síntesis o práctica?</legend>
+    <label class="ropt"><input type="radio" name="fd" value="si">Sí</label><label class="ropt"><input type="radio" name="fd" value="no">No</label></fieldset>
+   <fieldset class="rgroup" id="frWrap" hidden><legend>¿Cuánto tiempo estimas que se retrasa?</legend>${radios('fr',RETRASO)}</fieldset>
+   <div><label for="fc">Comentario <span class="opt">(opcional)</span></label><input id="fc" placeholder="Ej.: lo necesito para el martes"></div>
+   <div><button class="btn wide-btn" type="submit">Enviar reporte</button></div>
+  </form></div>
+  <div class="ci"><h2 class="mrh">Mis reportes</h2>
+  ${mios.length?`<ul class="slist rlist">${mios.slice(0,12).map(r=>`<li><span><b>${esc(r.producto)}</b><small>${esc(MOTIVO[r.motivo]||r.motivo)} · ${esc(fmtF(r.fecha))}</small></span><span class="tag ${r.estado==='resuelto'?'ok':'low'}">${r.estado==='resuelto'?'Resuelto':'Pendiente'}</span></li>`).join('')}</ul>`:'<p class="note">Aún no has enviado reportes.</p>'}</div>
+ </div>`;
+}
+
+const vActual=p=>!p?'':p.vence?`Registrado: ${p.vence}`:'Sin vencimiento registrado';
+function vIngresos(){
+ const ps=[...S.productos].sort((a,b)=>a.nombre.localeCompare(b.nombre));
+ const pre=ps.find(p=>p.id===S.preIng);S.preIng=null;
+ const opts=sel=>ps.map(p=>`<option value="${esc(p.id)}" ${sel&&p.id===sel.id?'selected':''}>${esc(p.nombre)} — ${num(p.stock)} ${esc(p.unidad)}</option>`).join('');
+ const ult=S.movimientos.filter(m=>m.tipo!=='consumo').sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,8);
+ return `<div class="ihead"><div><h1>Ingresos y conteos</h1><p class="note">Las dos formas de corregir el stock: sumar lo que llegó o reemplazarlo por lo contado.</p></div></div>${msgHTML()}
+ <div class="duo">
+  <form id="fIng" class="fcard"><span class="lbl">Sumar al stock</span><h3>Ingreso de compra</h3>
+   <div><label for="ip">Producto</label><select id="ip">${opts(pre)}</select></div>
+   <div class="row2"><div><label for="ic">Cantidad recibida</label><input id="ic" type="number" min="0" step="any" required placeholder="0"></div>
+   <div><label for="iu">Unidad</label><select id="iu">${ps.length?optsUnidad(pre||ps[0]):''}</select></div></div>
+   <div class="row2"><div><label for="iv">Vencimiento del lote <span class="opt">(opcional)</span></label><input id="iv" type="date"><small class="hint" id="ivh">${esc(vActual(pre||ps[0]))}</small></div>
+   <div><label for="in">Nota</label><input id="in" placeholder="Ej.: OC 1234"></div></div>
+   <div><button class="btn wide-btn" type="submit">Registrar ingreso</button></div>
+  </form>
+  <form id="fCnt" class="fcard"><span class="lbl">Reemplazar el stock</span><h3>Conteo periódico</h3>
+   <div><label for="kp">Producto</label><select id="kp">${opts(null)}</select></div>
+   <div class="row2"><div><label for="kc">Cantidad contada</label><input id="kc" type="number" min="0" step="any" required placeholder="0"></div>
+   <div><label for="ku">Unidad</label><select id="ku">${ps.length?optsUnidad(ps[0]):''}</select></div></div>
+   <div class="row2"><div><label for="kv">Vencimiento <span class="opt">(opcional)</span></label><input id="kv" type="date"><small class="hint" id="kvh">${esc(vActual(ps[0]))}</small></div>
+   <div><label for="kn">Observación</label><input id="kn" placeholder="Conteo mensual"></div></div>
+   <div><button class="btn wide-btn" type="submit">Guardar conteo</button></div>
+  </form>
+ </div>
+ <h2>Últimos ingresos y ajustes</h2>
+ ${tablaMov(ult,['fecha','producto','tipo','cantidad','usuario','detalle'])}`;
+}
+
+function vInventario(){
+ const I=S.inv||(S.inv={q:'',cat:'',est:'',edit:null,add:false});
+ const cats=[...new Set(S.productos.map(p=>p.categoria||'Otro'))].sort((a,b)=>a.localeCompare(b));
+ const nBajo=S.productos.filter(p=>p.stock<=p.minimo).length,nVen=S.productos.filter(p=>{const d=diasHasta(p.vence);return d!=null&&d<=30}).length;
+ const unidades=['µL','mL','L','mg','g','kg','unidad','par','caja'];
+ return `<div class="ihead"><div><h1>Inventario</h1><p class="note">${S.productos.length} productos · ${cats.length} categorías · <span class="${nBajo?'wtxt':''}">${nBajo} bajo el mínimo</span> · <span class="${nVen?'wtxt':''}">${nVen} por vencer</span></p></div>
+  <button class="btn" data-act="invAdd">${I.add?'Cerrar formulario':'+ Agregar producto'}</button></div>${msgHTML()}
+ ${I.add?`<form id="fNew" class="card addcard"><h3>Nuevo producto</h3><div class="grid">
+  <div class="wide"><label for="nn">Nombre</label><input id="nn" required placeholder="Ej.: Metanol"></div>
+  <div><label for="nc">Categoría</label><input id="nc" list="catlist" placeholder="Ej.: Solvente"><datalist id="catlist">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+  <div><label for="nu">Unidad</label><select id="nu">${unidades.map(u=>`<option>${u}</option>`).join('')}</select></div>
+  <div class="wide"><label for="nb">Ubicación</label><input id="nb" required placeholder="Ej.: Gabinete inflamables A1"></div>
+  <div><label for="ns">Stock inicial</label><input id="ns" type="number" min="0" step="any" value="0"></div>
+  <div><label for="nm">Stock mínimo</label><input id="nm" type="number" min="0" step="any" value="0"></div>
+  <div><label for="nv">Vencimiento</label><input id="nv" type="date"></div>
+  <div><label for="nk">Código de catálogo <span class="opt">(opcional)</span></label><input id="nk" placeholder="Ej.: del proveedor"></div>
+  <div><label for="nx">N° CAS <span class="opt">(opcional)</span></label><input id="nx" placeholder="Ej.: 64-17-5"></div>
+  <div class="hzwrap">${hzPicker('nhz',[])}</div>
+  <div><button class="btn" type="submit">Agregar</button></div></div>
+  <p class="note">El N° CAS identifica la sustancia sin importar la marca; el código de catálogo es el del proveedor y sirve para volver a pedir lo mismo. Ambos aparecen en la etiqueta del frasco.</p></form>`:''}
+ ${listaProductos('inv',true)}`;
+}
+
+function filtrados(){
+ const f=S.f||(S.f={desde:today(-30),hasta:today(),u:'',t:'',tab:'mov'});
+ const mov=S.movimientos.filter(m=>m.fecha.slice(0,10)>=f.desde&&m.fecha.slice(0,10)<=f.hasta&&(!f.u||m.usuarioId===f.u)&&(!f.t||m.tipo===f.t)).sort((a,b)=>a.fecha<b.fecha?1:-1);
+ const asi=S.asistencia.filter(a=>a.entrada.slice(0,10)>=f.desde&&a.entrada.slice(0,10)<=f.hasta&&(!f.u||a.usuarioId===f.u)).sort((a,b)=>a.entrada<b.entrada?1:-1);
+ const fal=(S.faltantes||[]).filter(r=>r.fecha.slice(0,10)>=f.desde&&r.fecha.slice(0,10)<=f.hasta&&(!f.u||r.usuarioId===f.u)).sort((a,b)=>a.fecha<b.fecha?1:-1);
+ return{f,mov,asi,fal};
+}
+function vHistoricos(){
+ const{f,mov,asi,fal}=filtrados();
+ const base=S.movimientos.filter(m=>m.fecha.slice(0,10)>=f.desde&&m.fecha.slice(0,10)<=f.hasta&&(!f.u||m.usuarioId===f.u));
+ const cnt=t=>base.filter(m=>m.tipo===t).length;
+ const horas=asi.filter(a=>a.salida&&!a.salidaAuto).reduce((t,a)=>t+(aFecha(a.salida)-aFecha(a.entrada))/36e5,0);
+ const sinSalida=asi.filter(a=>a.salidaAuto||olvidada(a)).length;
+ return `<div class="ihead"><div><h1>Históricos y exportación</h1><p class="note">Todo lo registrado en el sistema, filtrable por fecha, persona y tipo.</p></div>
+  <button class="btn" data-act="${{mov:'csvMov',asi:'csvAsi',fal:'csvFal'}[f.tab]}">Exportar ${{mov:'movimientos',asi:'asistencia',fal:'faltantes'}[f.tab]} (CSV)</button></div>${msgHTML()}
+ <div class="itools">
+  <div class="hfil"><div><label for="hd">Desde</label><input id="hd" type="date" value="${f.desde}"></div><div><label for="hh">Hasta</label><input id="hh" type="date" value="${f.hasta}"></div>
+  <div><label for="hu">Persona</label><select id="hu"><option value="">Todas</option>${S.usuarios.map(u=>`<option value="${esc(u.id)}" ${f.u===u.id?'selected':''}>${esc(u.nombre)}</option>`).join('')}</select></div></div>
+  <div class="chips" role="group" aria-label="Vista">${chip('hTab','mov',f.tab,`Movimientos de stock (${base.length})`)}${chip('hTab','asi',f.tab,`Asistencia (${asi.length})`)}${chip('hTab','fal',f.tab,`Faltantes reportados (${fal.length})`)}</div>
+  ${f.tab==='mov'?`<div class="chips" role="group" aria-label="Tipo">${chip('hTipo','',f.t,'Todos los tipos')}${chip('hTipo','consumo',f.t,`Consumos (${cnt('consumo')})`)}${chip('hTipo','ingreso',f.t,`Ingresos (${cnt('ingreso')})`)}${chip('hTipo','ajuste',f.t,`Ajustes (${cnt('ajuste')})`)}</div>`:''}
+ </div>
+ ${f.tab==='mov'?`${tablaMov(mov.slice(0,300),['fecha','usuario','producto','tipo','cantidad','detalle'])}${mov.length>300?`<p class="note">Se muestran los 300 más recientes de ${mov.length}; el CSV incluye todos.</p>`:''}`
+ :f.tab==='fal'?(()=>{const det=fal.filter(r=>r.detuvo).length,res=fal.filter(r=>r.estado==='resuelto').length,pers=new Set(fal.map(r=>r.usuarioId)).size;
+  return `<p class="note">${fal.length} ${fal.length===1?'reporte':'reportes'} de ${pers} ${pers===1?'persona':'personas'} · ${det} detuvieron un trabajo${fal.length?` (${num(Math.round(det/fal.length*100))}%)`:''} · ${res} resueltos</p>
+  ${fal.length?`<div class="scroll"><table class="inv stack"><thead><tr><th>Fecha</th><th>Persona</th><th>Producto</th><th>Qué pasó</th><th>Impacto</th><th>Estado</th></tr></thead><tbody>${fal.slice(0,300).map(r=>`<tr><td><span class="nw">${esc(fmtF(r.fecha))}</span></td><td>${esc(uName(r.usuarioId))}</td><td><b class="pn">${esc(r.producto)}</b>${r.comentario?`<small>“${esc(r.comentario)}”</small>`:''}</td><td>${esc(MOTIVO[r.motivo]||r.motivo)}</td><td>${r.detuvo?`<b class="wtxt">Detuvo</b><small>${esc(RETRASO[r.retraso]||'')}</small>`:'No detuvo'}</td><td><span class="tag ${r.estado==='resuelto'?'ok':'low'}">${r.estado==='resuelto'?'Resuelto':'Pendiente'}</span>${r.resueltoPor?`<small>por ${esc(uName(r.resueltoPor))}</small>`:''}</td></tr>`).join('')}</tbody></table></div>`
+  :'<div class="okbox"><b>Sin reportes.</b><span>No hay faltantes reportados en el período.</span></div>'}`})()
+ :`<p class="note">${asi.length} visitas · ${num(Math.round(horas))} horas en total en el período${sinSalida?` · <span class="wtxt">${sinSalida} sin salida marcada</span> (no se cuentan en las horas)`:''}.</p>
+  ${asi.length?`<div class="scroll"><table class="inv stack"><thead><tr><th>Persona</th><th>Día</th><th class="n">Entrada</th><th class="n">Salida</th><th class="n">Duración</th></tr></thead><tbody>${
+   asi.slice(0,300).map(a=>`<tr><td><b class="pn">${esc(uName(a.usuarioId))}</b></td><td>${esc(aFecha(a.entrada).toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'}).replace('.',''))}</td><td class="n">${esc(a.entrada.slice(11,16))}</td><td class="n">${a.salidaAuto||olvidada(a)?'<span class="wtxt">No marcada</span>':a.salida?esc(a.salida.slice(11,16)):'<span class="tag ok">En el lab</span>'}${a.cerradaPor?`<small>${esc(notaSalida(a))}</small>`:''}</td><td class="n"><b>${a.salidaAuto||olvidada(a)?'—':dur(a.entrada,a.salida||null)}</b></td></tr>`).join('')}</tbody></table></div>`
+  :'<div class="okbox"><b>Sin visitas.</b><span>No hay asistencia registrada en el período.</span></div>'}`}`;
+}
+
+function vUsuarios(){
+ const U=S.usr||(S.usr={rol:'',add:false});
+ const ult=id=>{const a=S.asistencia.filter(x=>x.usuarioId===id).map(x=>x.entrada),m=S.movimientos.filter(x=>x.usuarioId===id).map(x=>x.fecha);const all=[...a,...m].sort();return all[all.length-1]||''};
+ const act=S.usuarios.filter(u=>u.activo!==false);
+ const n=r=>act.filter(u=>u.rol===r).length;
+ const lista=S.usuarios.filter(u=>!U.rol||u.rol===U.rol).sort((a,b)=>(a.activo===false)-(b.activo===false)||a.nombre.localeCompare(b.nombre));
+ return `<div class="ihead"><div><h1>Usuarios</h1><p class="note">${act.length} activos · ${n('usuario')} ${n('usuario')===1?'usuario':'usuarios'} · ${n('encargado')} ${n('encargado')===1?'encargado':'encargados'} · ${n('profesor')} ${n('profesor')===1?'profesor':'profesores'}</p></div>
+  <button class="btn" data-act="usrAdd">${U.add?'Cerrar formulario':'+ Nuevo usuario'}</button></div>${msgHTML()}
+ ${U.add?`<form id="fUsr" class="card addcard"><h3>Nuevo usuario</h3><div class="grid">
+  <div class="wide"><label for="un">Nombre</label><input id="un" required></div><div class="wide"><label for="uc">Correo institucional</label><input id="uc" type="email" required placeholder="nombre@alumnos.uai.cl"></div>
+  <div><label for="ur">Rol</label><select id="ur"><option value="usuario">Usuario (estudiante)</option><option value="encargado">Encargado</option><option value="profesor">Profesor</option></select></div>
+  <div><label for="up">PIN inicial</label><input id="up" type="password" inputmode="numeric" minlength="4" required></div><div><button class="btn" type="submit">Crear usuario</button></div></div>
+  <p class="note">Qué puede hacer cada rol — Usuario: asistencia, consumo, stock e historial propio. Encargado: todo. Profesor: panel, stock e históricos, solo lectura.</p></form>`:''}
+ <div class="itools"><div class="chips" role="group" aria-label="Rol">${chip('usrRol','',U.rol,'Todos')}${chip('usrRol','usuario',U.rol,'Usuarios')}${chip('usrRol','encargado',U.rol,'Encargado')}${chip('usrRol','profesor',U.rol,'Profesores')}</div></div>
+ <div class="scroll"><table class="inv stack"><thead><tr><th>Nombre</th><th>Rol</th><th>Última actividad</th><th>Estado</th><th></th></tr></thead><tbody>${
+  lista.map(u=>{const l=ult(u.id);return `<tr class="${u.activo===false?'off':''}"><td><b class="pn">${esc(u.nombre)}</b>${u.id===S.me.id?' <small class="inl">(tú)</small>':''}<small>${esc(u.correo)}</small></td>
+   <td>${esc(ROLTXT[u.rol]||u.rol)}</td><td>${l?esc(fmtF(l)):'<span class="muted">Sin actividad</span>'}</td>
+   <td><span class="tag ${u.activo===false?'':'ok'}">${u.activo===false?'Inactivo':'Activo'}</span></td>
+   <td class="n">${u.id===S.me.id?'':`<button class="btn sec" data-act="toggleUser" data-id="${esc(u.id)}">${u.activo===false?'Activar':'Desactivar'}</button>`}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+
+async function auditar(accion,objeto,detalle){try{await db.collection('auditoria').add({fecha:stamp(),usuarioId:S.me.id,accion,objeto,detalle})}catch(e){}}
+const ACC={'asistencia.cerrar':'Cerró visita','producto.crear':'Creó producto','producto.editar':'Editó producto','usuario.crear':'Creó usuario','usuario.activar':'Activó usuario','usuario.desactivar':'Desactivó usuario'};
+const audFiltrada=()=>(S.auditoria||[]).filter(r=>!S.aud?.t||r.accion.startsWith(S.aud.t)).sort((a,b)=>a.fecha<b.fecha?1:-1);
+function vCambios(){
+ const A=S.aud||(S.aud={t:''});
+ const tipos=[['','Todos'],['producto','Productos'],['usuario','Usuarios'],['asistencia','Asistencia']];
+ const rows=audFiltrada();
+ return `<div class="ihead"><div><h1>Registro de cambios</h1><p class="note">Quién cambió qué en la configuración del sistema y cuándo. Los movimientos de stock (consumos, ingresos y ajustes) están en Históricos.</p></div>
+  <button class="btn" data-act="csvAud">Exportar ${A.t?{producto:'cambios de productos',usuario:'cambios de usuarios',asistencia:'cierres de visitas'}[A.t]:'registro'} (CSV)</button></div>${msgHTML()}
+ <div class="itools"><div class="chips" role="group" aria-label="Tipo">${tipos.map(([v,t])=>chip('audT',v,A.t,t)).join('')}</div></div>
+ ${rows.length?`<div class="scroll"><table class="inv stack"><thead><tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Sobre</th><th>Detalle</th></tr></thead><tbody>${
+  rows.slice(0,300).map(r=>`<tr><td><span class="nw">${esc(fmtF(r.fecha))}</span></td><td>${esc(uName(r.usuarioId))}</td><td><span class="tt ${r.accion.startsWith('usuario')?'ajuste':'consumo'}">${esc(ACC[r.accion]||r.accion)}</span></td><td><b class="pn">${esc(r.objeto)}</b></td><td>${(r.detalle||'').split(' · ').map(x=>`<small class="dl">${esc(x)}</small>`).join('')}</td></tr>`).join('')}</tbody></table></div>`
+ :'<div class="okbox"><b>Aún no hay cambios registrados.</b><span>Aquí aparecerá cada producto creado o editado y cada usuario creado, activado o desactivado.</span></div>'}`;
+}
+
+const VIEWS={faltante:vFaltante,cambios:vCambios,asistencia:vAsistencia,consumo:vConsumo,stock:vStock,mio:vMio,panel:vPanel,ingresos:vIngresos,inventario:vInventario,historicos:vHistoricos,usuarios:vUsuarios};
+
+function render(keep){
+ const root=$('#root');
+ if(!db){root.innerHTML=`<div class="hero"><div class="in"><h1><b>Sistema de información</b> del laboratorio</h1><p>No se pudo conectar con la base de datos. Abre esta página con tu sesión de Claude iniciada.</p></div></div>`;return}
+ if(S.meId&&!S.me){S.me=S.usuarios.find(u=>u.id===S.meId&&u.activo!==false)||null}
+ if(!S.me){root.innerHTML=vLogin();return}
+ const menu=ROLES[S.me.rol]||[];
+ let page=location.hash.slice(1);if(!menu.some(m=>m[0]===page))page=menu[0][0];
+ const nb=bajos().length+pendientes().length;
+ const focusId=document.activeElement?.id,sel=document.activeElement?.selectionStart;
+ const kept=keep?[...root.querySelectorAll('main input[id]:not([type=radio]):not([type=checkbox]),main select[id]')].map(el=>[el.id,el.value]):[];
+ const keptR=keep?[...root.querySelectorAll('main input[type=radio]:checked,main input[type=checkbox]:checked')].map(el=>[el.name||el.className,el.value]):[];
+ root.innerHTML=`<header class="hdr"><div class="in"><div class="brand">Laboratorio de Bioingeniería y Química<small>Sistema de información · prototipo</small></div>
+ <div class="usr"><span>${esc(S.me.nombre)} · ${esc(ROLTXT[S.me.rol]||S.me.rol)}</span><a href="#" data-act="logout">Cerrar sesión</a></div></div></header>
+ <nav class="tabs"><div class="in">${menu.map(([k,t])=>`<a href="#${k}" class="${k===page?'on':''}">${t}${k==='panel'&&nb?` <span class="pill">${nb}</span>`:''}</a>`).join('')}</div></nav>
+ <main><div class="in">${VIEWS[page]()}</div></main><div class="proto">${PROTO}</div>`;
+ for(const h of root.querySelectorAll('main h1, main h2')){if(h.querySelector('b'))continue;const t=h.textContent;const i=t.indexOf(' ');h.innerHTML=i>0?`<b>${esc(t.slice(0,i))}</b>${esc(t.slice(i))}`:`<b>${esc(t)}</b>`}
+ for(const[n,v]of keptR){const el=[...document.querySelectorAll('main input[type=radio],main input[type=checkbox]')].find(x=>(x.name||x.className)===n&&x.value===v);if(el)el.checked=true}
+ for(const[id,v]of kept){const el=$('#'+id);if(!el)continue;el.value=v;const uid=PAR_UNIDAD[id];if(uid){const p=S.productos.find(x=>x.id===v);if(p&&$('#'+uid))$('#'+uid).innerHTML=optsUnidad(p);if(id==='cp'&&p&&$('#pinfo'))$('#pinfo').innerHTML=infoProd(p);const h={ip:'#ivh',kp:'#kvh'}[id];if(h&&p&&$(h))$(h).textContent=vActual(p)}}
+ if($('#foWrap')&&$('#fp'))$('#foWrap').hidden=$('#fp').value!=='__otro';
+ if($('#frWrap'))$('#frWrap').hidden=document.querySelector('input[name=fd]:checked')?.value!=='si';
+ if(focusId&&$('#'+focusId)){const el=$('#'+focusId);el.focus();if(sel!=null&&el.setSelectionRange)try{el.setSelectionRange(sel,sel)}catch(e){}}
+}
+
+/* ---------------- Acciones ---------------- */
+async function mover(prod,tipo,cantidad,extra={}){
+ const delta=tipo==='ingreso'?cantidad:tipo==='consumo'?-cantidad:cantidad;
+ const nuevo=Math.round((prod.stock+delta)*1000)/1000;
+ if(nuevo<0)throw new Error(`Stock insuficiente: intentas usar ${num(Math.abs(delta))} ${prod.unidad} y quedan ${num(prod.stock)} ${prod.unidad}.`);
+ await db.collection('productos').doc(prod.id).update(extra.venceProd!==undefined?{stock:nuevo,vence:extra.venceProd}:{stock:nuevo});
+ await db.collection('movimientos').add({fecha:stamp(),usuarioId:S.me.id,productoId:prod.id,producto:prod.nombre,unidad:prod.unidad,tipo,cantidad,proyecto:extra.proyecto||'',nota:extra.nota||'',...(extra.venceLote?{venceLote:extra.venceLote}:{}),...(extra.unidadIngresada?{cantidadIngresada:extra.cantidadIngresada,unidadIngresada:extra.unidadIngresada}:{})});
+ return nuevo;
+}
+const errText=e=>e?.code==='invalid_argument'?'No tienes permiso para escribir en esta base de datos (pide acceso de Contributor o superior).':(e?.message||'Error inesperado.');
+
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const id=e.target.id;const btn=e.target.querySelector('button[type=submit]');if(btn)btn.disabled=true;
+ try{
+  if(id==='fLogin'){
+   const u=S.usuarios.find(x=>x.id===$('#lu').value);
+   if(u&&u.pin===await hashPin($('#lp').value)){S.me=u;S.meId=u.id;try{sessionStorage.setItem('labUser',u.id)}catch(_){};location.hash='';render();cerrarOlvidadas()}
+   else flash('err','PIN incorrecto.');
+  }
+  if(id==='fCons'){
+   const p=S.productos.find(x=>x.id===$('#cp').value),ci=parseFloat($('#cc').value),u=$('#cu').value||p.unidad;
+   if(!(ci>0))return flash('err','La cantidad debe ser mayor que cero.');
+   const c=Math.round(aUnidadProducto(ci,u,p)*1e6)/1e6,proy=$('#cj').value.trim();
+   const despues=Math.round((p.stock-c)*1e6)/1e6;
+   if(despues<0)return flash('err',`Stock insuficiente: intentas usar ${num(c)} ${p.unidad} y quedan ${num(p.stock)} ${p.unidad}.`);
+   const eq=u!==p.unidad?` (${num(ci)} ${u} = ${num(c)} ${p.unidad})`:'';
+   const avisos=[];
+   if(hzList(p).length)avisos.push(`Producto ${hzTxt(p)}. Usa el EPP indicado en la hoja de seguridad.`);
+   if(c>p.stock/2)avisos.push(`Estás retirando más de la mitad del stock disponible. Revisa la cantidad y la unidad.`);
+   if(despues<=p.minimo)avisos.push(`Con este consumo, ${p.nombre} quedará bajo el mínimo (${num(p.minimo)} ${p.unidad}).`);
+   confirmar({titulo:'Confirma el consumo',sub:'Revisa que los datos sean correctos antes de guardar.',
+    filas:[['Producto',p.nombre],['Ubicación',p.ubicacion],['Cantidad a retirar',`${num(ci)} ${u}`+(u!==p.unidad?` (= ${num(c)} ${p.unidad})`:''),true],
+     ['Stock actual',`${num(p.stock)} ${p.unidad}`],['Stock después',`${num(despues)} ${p.unidad}`],['Proyecto',proy||'—'],['Registrado por',S.me.nombre]],
+    avisos,boton:'Confirmar consumo',
+    accion:async()=>{const n=await mover(S.productos.find(x=>x.id===p.id)||p,'consumo',c,{proyecto:proy,cantidadIngresada:ci,unidadIngresada:u});
+     return[n<=p.minimo?'warn':'ok',`Consumo registrado${eq}. Stock de ${p.nombre}: ${num(n)} ${p.unidad}.`+(n<=p.minimo?` Quedó bajo el mínimo (${num(p.minimo)}): el encargado verá la alerta de reposición.`:'')]}});
+  }
+  if(id==='fIng'){
+   const p=S.productos.find(x=>x.id===$('#ip').value),ci=parseFloat($('#ic').value),u=$('#iu').value||p.unidad;
+   if(!(ci>0))return flash('err','La cantidad debe ser mayor que cero.');
+   const c=Math.round(aUnidadProducto(ci,u,p)*1e6)/1e6,nota=$('#in').value.trim()||'Ingreso de compra',vl=$('#iv').value;
+   const eq=u!==p.unidad?` (${num(ci)} ${u} = ${num(c)} ${p.unidad})`:'';
+   const avisos=[];
+   if(p.minimo&&c>p.minimo*10)avisos.push(`La cantidad es más de 10 veces el stock mínimo (${num(p.minimo)} ${p.unidad}). Revisa la cantidad y la unidad.`);
+   // El producto guarda la fecha más próxima: si el stock que ya hay vence antes, se mantiene esa.
+   let vp;if(vl){vp=(!p.vence||p.stock<=0||vl<p.vence)?vl:p.vence;
+    const d=diasHasta(vl);if(d<0)avisos.push('La fecha de vencimiento del lote ya pasó. Revisa la fecha.');else if(d<=30)avisos.push(`Este lote vence en ${d} día${d===1?'':'s'}.`);
+    if(vp!==vl)avisos.push(`Se mantiene ${p.vence} como vencimiento del producto porque el stock que ya hay vence antes. La fecha del lote (${vl}) queda guardada en el ingreso.`);}
+   const filas=[['Producto',p.nombre],['Cantidad recibida',`${num(ci)} ${u}`+(u!==p.unidad?` (= ${num(c)} ${p.unidad})`:''),true],
+     ['Stock actual',`${num(p.stock)} ${p.unidad}`],['Stock después',`${num(Math.round((p.stock+c)*1e6)/1e6)} ${p.unidad}`]];
+   if(vl)filas.push(['Vence el lote',vl],['Vencimiento del producto',vp===(p.vence||'')?`${vp} (sin cambio)`:`${p.vence||'—'} → ${vp}`]);
+   filas.push(['Nota',nota]);
+   confirmar({titulo:'Confirma el ingreso',sub:'Revisa que los datos sean correctos antes de guardar.',filas,
+    avisos,boton:'Confirmar ingreso',
+    accion:async()=>{const n=await mover(S.productos.find(x=>x.id===p.id)||p,'ingreso',c,{nota,cantidadIngresada:ci,unidadIngresada:u,...(vl?{venceLote:vl,venceProd:vp}:{})});
+     return['ok',`Ingreso registrado${eq}. Nuevo stock de ${p.nombre}: ${num(n)} ${p.unidad}.`+(vl&&vp!==(p.vence||'')?` Vencimiento actualizado a ${vp}.`:'')]}});
+  }
+  if(id==='fCnt'){
+   const p=S.productos.find(x=>x.id===$('#kp').value),ri=parseFloat($('#kc').value),u=$('#ku').value||p.unidad;
+   if(!(ri>=0))return flash('err','Ingresa la cantidad contada.');
+   const real=Math.round(aUnidadProducto(ri,u,p)*1e6)/1e6;
+   const eq=u!==p.unidad?` (${num(ri)} ${u} = ${num(real)} ${p.unidad})`:'';
+   const dif=Math.round((real-p.stock)*1e6)/1e6,vk=$('#kv').value,cambiaV=!!vk&&vk!==(p.vence||'');
+   if(dif===0&&!cambiaV)return flash('ok',`Conteo sin diferencias${eq}.`);
+   const nota=$('#kn').value.trim()||'Conteo periódico',avisos=[];
+   if(p.stock&&Math.abs(dif)>p.stock*0.2)avisos.push(`La diferencia es mayor al 20% del stock registrado. Revisa el conteo y la unidad.`);
+   if(vk){const d=diasHasta(vk);if(d<0)avisos.push('La fecha de vencimiento ya pasó. Revisa la fecha o retira el producto.');else if(d<=30)avisos.push(`El producto vence en ${d} día${d===1?'':'s'}.`)}
+   const filas=[['Producto',p.nombre],['Stock en el sistema',`${num(p.stock)} ${p.unidad}`],['Cantidad contada',`${num(ri)} ${u}`+(u!==p.unidad?` (= ${num(real)} ${p.unidad})`:'')],
+     ['Diferencia',dif===0?'Sin diferencia':`${dif>0?'+':''}${num(dif)} ${p.unidad}`,true]];
+   if(cambiaV)filas.push(['Vencimiento',`${p.vence||'—'} → ${vk}`]);
+   filas.push(['Observación',nota]);
+   confirmar({titulo:dif===0?'Confirma el cambio de vencimiento':'Confirma el ajuste por conteo',sub:dif===0?'El stock contado coincide con el sistema.':'El stock del sistema se reemplazará por lo contado.',filas,
+    avisos,boton:dif===0?'Confirmar':'Confirmar ajuste',
+    accion:async()=>{const cur=S.productos.find(x=>x.id===p.id)||p,d2=Math.round((real-cur.stock)*1e6)/1e6;
+     if(d2!==0)await mover(cur,'ajuste',d2,{nota,cantidadIngresada:ri,unidadIngresada:u,...(cambiaV?{venceLote:vk,venceProd:vk}:{})});
+     else if(cambiaV)await db.collection('productos').doc(cur.id).update({vence:vk});
+     return['ok',(d2!==0?`Ajuste registrado${eq}: diferencia de ${d2>0?'+':''}${num(d2)} ${p.unidad}. Stock actual: ${num(real)} ${p.unidad}.`:`Conteo sin diferencias${eq}.`)+(cambiaV?` Vencimiento actualizado a ${vk}.`:'')]}});
+  }
+  if(id==='fFal'){
+   const pid=$('#fp').value,otro=pid==='__otro',p=S.productos.find(x=>x.id===pid);
+   const nombre=otro?$('#fo').value.trim():p?.nombre;
+   const motivo=document.querySelector('input[name=fm]:checked')?.value,det=document.querySelector('input[name=fd]:checked')?.value,ret=document.querySelector('input[name=fr]:checked')?.value;
+   if(!nombre)return flash('err',otro?'Escribe el nombre del producto que buscabas.':'Elige el producto que buscabas.');
+   if(!motivo)return flash('err','Indica qué pasó con el producto.');
+   if(!det)return flash('err','Indica si esto detuvo o retrasó tu trabajo.');
+   if(det==='si'&&!ret)return flash('err','Indica cuánto tiempo estimas que se retrasa.');
+   const com=$('#fc').value.trim(),avisos=[];
+   if(p&&p.stock>0&&motivo==='agotado')avisos.push(`Según el sistema quedan ${num(p.stock)} ${p.unidad} de ${p.nombre}. Puede que esté en otra ubicación o que el stock no esté al día; el encargado lo revisará.`);
+   const r={fecha:stamp(),usuarioId:S.me.id,productoId:p?p.id:'',producto:nombre,motivo,detuvo:det==='si',retraso:det==='si'?ret:'',comentario:com,estado:'pendiente'};
+   confirmar({titulo:'Confirma el reporte',sub:'El encargado lo verá en su panel.',
+    filas:[['Producto',nombre,true],['Qué pasó',MOTIVO[motivo]],['¿Detuvo tu trabajo?',det==='si'?`Sí · ${RETRASO[ret]}`:'No'],['Comentario',com||'—'],['Reportado por',S.me.nombre]],
+    avisos,boton:'Enviar reporte',
+    accion:async()=>{await db.collection('faltantes').add(r);return['ok','Reporte enviado. Gracias: el encargado lo verá en su panel.']}});
+  }
+  if(id==='fNew'){
+   const nombre=$('#nn').value.trim();if(S.productos.some(p=>p.nombre.toLowerCase()===nombre.toLowerCase()))return flash('err','Ese producto ya existe.');
+   const stock=parseFloat($('#ns').value)||0;
+   const p={nombre,categoria:$('#nc').value.trim()||'Otro',unidad:$('#nu').value,ubicacion:$('#nb').value.trim(),stock:0,minimo:parseFloat($('#nm').value)||0,vence:$('#nv').value||'',
+    catalogo:$('#nk').value.trim(),cas:$('#nx').value.trim(),peligros:[...document.querySelectorAll('.nhz:checked')].map(x=>x.value)};
+   confirmar({titulo:'Confirma el nuevo producto',sub:'Revisa que los datos sean correctos antes de agregarlo.',
+    filas:[['Nombre',p.nombre,true],['Categoría',p.categoria],['Ubicación',p.ubicacion],['Stock inicial',`${num(stock)} ${p.unidad}`],['Stock mínimo',`${num(p.minimo)} ${p.unidad}`],['Vencimiento',p.vence||'—'],['Código de catálogo',p.catalogo||'—'],['N° CAS',p.cas||'—'],['Peligros',p.peligros.length?p.peligros.map(c=>HZ[c][0]).join(', '):'Ninguno']],
+    avisos:[...(p.minimo?[]:['No definiste stock mínimo: este producto nunca generará alertas de reposición.']),...avisosCod(p,null)],boton:'Agregar producto',
+    accion:async()=>{const ref=db.collection('productos').doc();await ref.set(p);
+     if(stock>0)await mover({...p,id:ref.id},'ingreso',stock,{nota:'Inventario inicial'});
+     await auditar('producto.crear',nombre,[`Ubicación: ${p.ubicacion}`,`Stock inicial: ${num(stock)} ${p.unidad}`,`Mínimo: ${num(p.minimo)} ${p.unidad}`,p.cas?`CAS: ${p.cas}`:'',p.peligros.length?`Peligros: ${p.peligros.map(c=>HZ[c][0]).join(', ')}`:''].filter(Boolean).join(' · '));
+     if(S.inv)S.inv.add=false;return['ok',`${nombre} agregado al inventario.`]}});
+  }
+  if(id==='fUsr'){
+   const correo=$('#uc').value.trim().toLowerCase();if(S.usuarios.some(u=>u.correo===correo))return flash('err','Ya existe un usuario con ese correo.');
+   await db.collection('usuarios').add({nombre:$('#un').value.trim(),correo,rol:$('#ur').value,pin:await hashPin($('#up').value),activo:true});await auditar('usuario.crear',$('#un').value.trim(),`Correo: ${correo} · Rol: ${ROLTXT[$('#ur').value]||$('#ur').value}`);if(S.usr)S.usr.add=false;flash('ok','Usuario creado.');
+  }
+ }catch(err){flash('err',errText(err))}finally{if(btn)btn.disabled=false}
+});
+
+async function exportar(nombre,rows){
+ const csv='﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n');
+ if(dl){try{await dl.save({filename:nombre,data:csv});return}catch(e){}}
+ try{await navigator.clipboard.writeText(csv);flash('ok','No se pudo descargar; el CSV quedó copiado al portapapeles.')}catch(e){flash('err','No se pudo exportar desde este navegador.')}
+}
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='resetDemo'){confirmar({titulo:'¿Restablecer los datos de demostración?',sub:'Se borra lo registrado en este navegador y se cargan de nuevo los datos de ejemplo.',filas:[['Usuarios','5 de ejemplo (PIN 1234)'],['Productos','12 de ejemplo']],boton:'Restablecer',accion:async()=>{window.__labReset();return['ok','Datos de demostración restablecidos.']}});return}
+ if(a==='reponer'){S.preIng=b.dataset.id;location.hash='ingresos';if(location.hash==='#ingresos')render();setTimeout(()=>$('#ic')?.focus(),50);return}
+ if(a==='invAdd'){S.inv.add=!S.inv.add;render();if(S.inv.add)setTimeout(()=>$('#nn')?.focus(),30);return}
+ if(a==='invEdit'){S.inv.edit=b.dataset.id;render();setTimeout(()=>$('.editrow input')?.focus(),30);return}
+ if(a==='invEditCancel'){S.inv.edit=null;render();return}
+ if(a==='lCat'){S[b.dataset.k].cat=b.dataset.v;render();return}
+ if(a==='lEst'){S[b.dataset.k].est=b.dataset.v;render();return}
+ if(a==='mioPer'){S.mio.per=b.dataset.v;render();return}
+ if(a==='hTab'){S.f.tab=b.dataset.v;render();return}
+ if(a==='hTipo'){S.f.t=b.dataset.v;render();return}
+ if(a==='audT'){S.aud.t=b.dataset.v;render();return}
+ if(a==='usrRol'){S.usr.rol=b.dataset.v;render();return}
+ if(a==='usrAdd'){S.usr.add=!S.usr.add;render();if(S.usr.add)setTimeout(()=>$('#un')?.focus(),30);return}
+ if(a==='reportar'){S.preFal=b.dataset.id||$('#cp')?.value||null;location.hash='faltante';if(location.hash==='#faltante')render();return}
+ if(a==='logout'){e.preventDefault();S.me=null;S.meId=null;try{sessionStorage.removeItem('labUser')}catch(_){};location.hash='';render();return}
+ b.disabled=true;
+ try{
+  if(a==='entrada'){if(sesion(S.me.id))return;await db.collection('asistencia').add({usuarioId:S.me.id,entrada:stamp(),salida:''});flash('ok','Entrada registrada.')}
+  if(a==='salida'){const s=sesion(S.me.id);if(s){await db.collection('asistencia').doc(s.id).update({salida:stamp()});flash('ok','Salida registrada.')}}
+  if(a==='guardarProd'){const tr=b.closest('tr'),p=S.productos.find(x=>x.id===tr.dataset.id);
+   const nu={ubicacion:tr.querySelector('.eu').value.trim(),minimo:parseFloat(tr.querySelector('.em').value)||0,vence:tr.querySelector('.ev').value||'',
+    catalogo:tr.querySelector('.ec').value.trim(),cas:tr.querySelector('.ex').value.trim(),peligros:[...tr.querySelectorAll('.ehz:checked')].map(x=>x.value)};
+   const filas=[['Producto',p.nombre,true]];
+   if(nu.catalogo!==(p.catalogo||''))filas.push(['Código de catálogo',`${p.catalogo||'—'} → ${nu.catalogo||'—'}`]);
+   if(nu.cas!==(p.cas||''))filas.push(['N° CAS',`${p.cas||'—'} → ${nu.cas||'—'}`]);
+   const hzA=hzList(p),hzT=t=>t.length?t.map(c=>HZ[c][0]).join(', '):'Ninguno';
+   if(hzA.join()!==nu.peligros.join())filas.push(['Peligros',`${hzT(hzA)} → ${hzT(nu.peligros)}`]);
+   if(nu.ubicacion!==p.ubicacion)filas.push(['Ubicación',`${p.ubicacion} → ${nu.ubicacion}`]);
+   if(nu.minimo!==p.minimo)filas.push(['Stock mínimo',`${num(p.minimo)} → ${num(nu.minimo)} ${p.unidad}`]);
+   if(nu.vence!==(p.vence||''))filas.push(['Vencimiento',`${p.vence||'—'} → ${nu.vence||'—'}`]);
+   if(filas.length===1){flash('ok','No hay cambios que guardar.');return}
+   confirmar({titulo:'Confirma los cambios',filas,avisos:avisosCod({cas:nu.cas!==(p.cas||'')?nu.cas:'',catalogo:nu.catalogo!==(p.catalogo||'')?nu.catalogo:''},p.id),boton:'Guardar cambios',
+    accion:async()=>{await db.collection('productos').doc(p.id).update(nu);await auditar('producto.editar',p.nombre,filas.slice(1).map(([k,v])=>`${k}: ${v}`).join(' · '));S.inv.edit=null;return['ok',`${p.nombre} actualizado.`]}})}
+  if(a==='toggleUser'){const u=S.usuarios.find(x=>x.id===b.dataset.id),act=u.activo===false;
+   confirmar({titulo:act?'¿Activar este usuario?':'¿Desactivar este usuario?',sub:act?'Podrá volver a ingresar al sistema.':'No podrá ingresar, pero su historial se conserva.',
+    filas:[['Nombre',u.nombre,true],['Correo',u.correo],['Rol',ROLTXT[u.rol]||u.rol]],boton:act?'Activar':'Desactivar',
+    accion:async()=>{await db.collection('usuarios').doc(u.id).update({activo:act});await auditar(act?'usuario.activar':'usuario.desactivar',u.nombre,`Correo: ${u.correo} · Rol: ${ROLTXT[u.rol]||u.rol}`);return['ok',`${u.nombre} ${act?'activado':'desactivado'}.`]}})}
+  if(a==='csvMov'){const{mov}=filtrados();await exportar(`movimientos_${S.f.desde}_${S.f.hasta}.csv`,[['Fecha','Usuario','Producto','Tipo','Cantidad','Unidad','Proyecto','Nota','Vencimiento lote'],...mov.map(m=>[m.fecha,uName(m.usuarioId),m.producto,m.tipo,String(m.cantidad).replace('.',','),m.unidad,m.proyecto,m.nota,m.venceLote||''])])}
+  if(a==='cerrarVisita'){const v=S.asistencia.find(x=>x.id===b.dataset.id);if(!v||v.salida)return;
+   confirmar({titulo:'¿Cerrar esta visita?',sub:'Úsalo si la persona se fue sin marcar su salida. Quedará registrado que la cerraste tú.',
+    filas:[['Persona',uName(v.usuarioId),true],['Entrada',fmtF(v.entrada)],['Salida',`ahora (${stamp().slice(11,16)})`]],boton:'Cerrar visita',
+    accion:async()=>{await db.collection('asistencia').doc(v.id).update({salida:stamp(),cerradaPor:S.me.id});await auditar('asistencia.cerrar',uName(v.usuarioId),`Entrada: ${v.entrada} · Cerrada a las ${stamp().slice(11,16)}`);return['ok',`Visita de ${uName(v.usuarioId)} cerrada.`]}})}
+  if(a==='resolver'){const r=(S.faltantes||[]).find(x=>x.id===b.dataset.id);if(!r)return;
+   confirmar({titulo:'¿Marcar como resuelto?',sub:'Úsalo cuando el producto ya esté disponible o se haya aclarado el problema.',
+    filas:[['Producto',r.producto,true],['Reportado por',uName(r.usuarioId)],['Fecha',fmtF(r.fecha)],['Qué pasó',MOTIVO[r.motivo]||r.motivo],['Impacto',faltTxt(r)]],boton:'Marcar resuelto',
+    accion:async()=>{await db.collection('faltantes').doc(r.id).update({estado:'resuelto',resueltoPor:S.me.id,resueltoFecha:stamp()});return['ok',`Reporte de ${r.producto} marcado como resuelto.`]}})}
+  if(a==='csvFal'){const{fal}=filtrados();if(!fal.length){flash('err','No hay reportes para exportar.');return}
+   await exportar(`faltantes_${S.f.desde}_${S.f.hasta}.csv`,[['Fecha','Persona','Producto','Qué pasó','Detuvo el trabajo','Retraso estimado','Comentario','Estado','Resuelto por','Fecha resolución'],
+    ...fal.map(r=>[r.fecha,uName(r.usuarioId),r.producto,MOTIVO[r.motivo]||r.motivo,r.detuvo?'Sí':'No',RETRASO[r.retraso]||'',r.comentario||'',r.estado==='resuelto'?'Resuelto':'Pendiente',r.resueltoPor?uName(r.resueltoPor):'',r.resueltoFecha||''])])}
+  if(a==='csvAud'){const rows=audFiltrada();if(!rows.length){flash('err','No hay cambios para exportar.');return}
+   await exportar(`registro_cambios_${today()}.csv`,[['Fecha','Quién','Acción','Sobre','Detalle'],...rows.map(r=>[r.fecha,uName(r.usuarioId),ACC[r.accion]||r.accion,r.objeto,r.detalle||''])])}
+  if(a==='csvAsi'){const{asi}=filtrados();await exportar(`asistencia_${S.f.desde}_${S.f.hasta}.csv`,[['Usuario','Entrada','Salida','Observación'],...asi.map(x=>[uName(x.usuarioId),x.entrada,x.salidaAuto||olvidada(x)?'':x.salida,x.salidaAuto||olvidada(x)?'Sin salida marcada (cerrada automáticamente)':x.cerradaPor?`Cerrada por ${uName(x.cerradaPor)}`:''])])}
+ }catch(err){flash('err',errText(err))}finally{b.disabled=false}
+});
+
+document.addEventListener('input',e=>{
+ if(e.target.classList.contains('lq')){S[e.target.dataset.k].q=e.target.value;render(true)}
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='fp'&&$('#foWrap'))$('#foWrap').hidden=e.target.value!=='__otro';
+ if(e.target.name==='fd'&&$('#frWrap'))$('#frWrap').hidden=e.target.value!=='si';
+ const uid=PAR_UNIDAD[e.target.id];if(uid){const p=S.productos.find(x=>x.id===e.target.value);if(p&&$('#'+uid))$('#'+uid).innerHTML=optsUnidad(p);if(e.target.id==='cp'&&$('#pinfo'))$('#pinfo').innerHTML=infoProd(p);const h={ip:'#ivh',kp:'#kvh'}[e.target.id];if(h&&p&&$(h))$(h).textContent=vActual(p)}
+ const m={hd:'desde',hh:'hasta',hu:'u'}[e.target.id];if(m){S.f[m]=e.target.value;render()}
+});
+addEventListener('hashchange',render);
+
+/* ---------------- Datos ---------------- */
+(async()=>{
+ db=await claude.use('db');dl=await claude.use('downloads');
+ if(!db){render();return}
+ const timer=setTimeout(()=>{if(!S.loaded.usuarios)$('#root').innerHTML='<div class="hero"><div class="in"><h1><b>Sistema de información</b> del laboratorio</h1><p>La base de datos aún no responde. Revisa tu conexión.</p></div></div>'},10000);
+ const sub=(col,map)=>db.collection(col).onSnapshot(s=>{
+  S[col]=s.docs.map(d=>({id:d.id,...d.data()})).map(map||(x=>x));S.loaded[col]=true;
+  if(col==='usuarios'){clearTimeout(timer);if(S.me)S.me=S.usuarios.find(u=>u.id===S.me.id)||null}
+  if(['usuarios','productos','movimientos','asistencia'].every(c=>S.loaded[c])){render(true);cerrarOlvidadas()}
+ },err=>{clearTimeout(timer);$('#root').innerHTML=`<div class="login"><div class="msg err">${esc(errText(err))}</div></div>`});
+ sub('usuarios',u=>u.rol==='encargada'?{...u,rol:'encargado'}:u);
+ sub('productos',p=>({...p,stock:Number(p.stock)||0,minimo:Number(p.minimo)||0}));
+ sub('movimientos',m=>({...m,cantidad:Number(m.cantidad)||0}));
+ sub('asistencia');
+ db.collection('faltantes').onSnapshot(s=>{S.faltantes=s.docs.map(d=>({id:d.id,...d.data()}));if(S.me&&['usuarios','productos','movimientos','asistencia'].every(c=>S.loaded[c]))render(true)},()=>{});
+ db.collection('auditoria').onSnapshot(s=>{S.auditoria=s.docs.map(d=>({id:d.id,...d.data()}));if(S.me&&S.me.rol==='encargado'&&location.hash==='#cambios')render(true)},()=>{});
+})();
+}
+</script>
+</body>
+</html>
